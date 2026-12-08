@@ -239,6 +239,12 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   3. **Live API E2E verification (`docs/ai-process/scratch/verify-v2-e2e.cjs`):** Verified real HTTP requests against port 3000: all 3 logins (`201`), strict per-user rule & channel isolation, `403 Forbidden` when Alex calls `/api/admin/overview`, live BBC RSS poll (`10` real headlines ingested), live Markets poll (`5` snapshots ingested, `2` alerts dispatched), and Admin cross-user rule inventory (`Alex Rivera` + `Maya Chen`).
   4. **Build & Test Suites:** `npm run test:api` (**22/22** Jest tests pass), `npm run test:web` (**19/19** Karma tests pass), `npm run build:web` (**491.39 kB** initial total, within 500 kB budget with 6 lazy chunks including `/login`).
 
+### CV-029 — Adapting Email Message Preview Card to Semantic Dark/Light Tokens
+- **Phase:** Post-M5 Dark Mode Polish
+- **Issue Flagged by User:** In `/inbox` (and Test Delivery / Admin Payload Inspector dialogs), the Email Message card inside `NotificationPreviewComponent` used hardcoded light palette classes (`bg-white`, `bg-slate-50`, `border-slate-200`, `text-slate-900`, `bg-slate-900`), leaving a bright white email frame on top of the Dark Mode workspace.
+- **Fix & Verification:** Replaced all hardcoded light classes in `apps/web/src/app/shared/ui/notification-preview.component.ts` with semantic tokens (`bg-card dark:bg-background/60`, `bg-surface-subtle`, `border-border`, `text-foreground`, `text-muted-foreground`), standardized `MIME / HTML` on `<app-badge tone="neutral">`, and upgraded the source link CTA to `<a z-button zSize="sm">`. Verified via `npm run build:web && npm run test:web`.
+
+
 
 
 

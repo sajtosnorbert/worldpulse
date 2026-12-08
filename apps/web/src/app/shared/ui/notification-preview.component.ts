@@ -1,6 +1,8 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { RenderedNotification } from '@world-alert/shared';
+import { ZardButtonComponent } from '@/shared/components/button';
+import { AppBadgeComponent } from './app-badge.component';
 
 interface SlackBlock {
   type: string;
@@ -11,7 +13,7 @@ interface SlackBlock {
 @Component({
   selector: 'app-notification-preview',
   standalone: true,
-  imports: [JsonPipe],
+  imports: [JsonPipe, ZardButtonComponent, AppBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!rendered()) {
@@ -21,47 +23,47 @@ interface SlackBlock {
     } @else {
       @switch (rendered()!.format) {
         @case ('email') {
-          <!-- Crisp email client preview frame -->
-          <div class="overflow-hidden rounded-lg border border-border bg-white text-slate-900 shadow-xs">
-            <div class="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 space-y-1">
+          <!-- Theme-aligned email message preview frame (adapts to Light & Dark mode) -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-xs dark:bg-background/60">
+            <div class="border-b border-border bg-surface-subtle px-4 py-3 text-xs text-muted-foreground space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Email Message
                 </span>
-                <span class="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
-                  MIME / HTML
-                </span>
+                <app-badge tone="neutral">MIME / HTML</app-badge>
               </div>
               <div class="grid grid-cols-[44px_1fr] gap-y-0.5 pt-1 text-[11px]">
-                <span class="text-slate-400">From</span>
-                <span class="font-mono text-slate-700">{{ emailPayload().from }}</span>
-                <span class="text-slate-400">To</span>
-                <span class="font-mono text-slate-700">{{ emailPayload().to }}</span>
+                <span class="text-muted-foreground/80">From</span>
+                <span class="font-mono text-foreground/90">{{ emailPayload().from }}</span>
+                <span class="text-muted-foreground/80">To</span>
+                <span class="font-mono text-foreground/90">{{ emailPayload().to }}</span>
               </div>
-              <div class="pt-1.5 text-sm font-semibold text-slate-950">
+              <div class="pt-1.5 text-sm font-semibold text-foreground">
                 {{ emailPayload().subject }}
               </div>
             </div>
 
-            <div class="p-4 space-y-3.5 text-sm text-slate-700">
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500">
-                <span class="rounded bg-slate-100 px-2 py-0.5 text-slate-700">{{ emailPayload().ruleName }}</span>
+            <div class="p-4 space-y-3.5 text-sm text-foreground/90">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-muted-foreground">
+                <span class="rounded border border-border bg-surface-subtle px-2 py-0.5 text-foreground/90">
+                  {{ emailPayload().ruleName }}
+                </span>
                 <span>·</span>
                 <span>{{ emailPayload().region }}</span>
               </div>
 
-              <p class="leading-relaxed text-slate-800">{{ emailPayload().summary }}</p>
+              <p class="leading-relaxed text-foreground/85">{{ emailPayload().summary }}</p>
 
               @if (emailMetrics().length > 0) {
-                <div class="rounded-md border border-slate-200 bg-slate-50 p-3">
-                  <div class="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <div class="rounded-md border border-border bg-surface-subtle p-3">
+                  <div class="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Telemetry
                   </div>
                   <dl class="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
                     @for (entry of emailMetrics(); track entry.key) {
                       <div>
-                        <dt class="text-[11px] text-slate-500">{{ entry.key }}</dt>
-                        <dd class="font-mono font-semibold tabular-nums text-slate-900">{{ entry.value }}</dd>
+                        <dt class="text-[11px] text-muted-foreground">{{ entry.key }}</dt>
+                        <dd class="font-mono font-semibold tabular-nums text-foreground">{{ entry.value }}</dd>
                       </div>
                     }
                   </dl>
@@ -71,10 +73,11 @@ interface SlackBlock {
               @if (emailPayload().url) {
                 <div class="pt-1">
                   <a
+                    z-button
+                    zSize="sm"
                     [href]="emailPayload().url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex items-center rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
                   >
                     Open Source Event ↗
                   </a>

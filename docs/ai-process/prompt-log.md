@@ -251,6 +251,18 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Extended `@world-alert/shared` and `apps/api`: added SQLite `users`/`sessions` + safe additive migrations (`region_filter`, `read_at`), seeded 3 isolated demo accounts (`Alex Rivera`, `Maya Chen`, `Ops Admin`), implemented `AuthModule` + Bearer token guards (enforcing `403` on `/api/admin/*` for subscribers), built `BbcNewsSourceService`, `MarketsSourceService` (CoinGecko + Binance fallback), `RealtimeService` (`GET /api/events/stream` SSE), scheduled auto-polling, region matching, channel health metrics, inbox read/mark-all-read, Admin cross-user rule toggling, and bulk `retry-all`.
   - Built `/login` with pre-filled credentials + 1-click demo persona cards, HTTP `authInterceptor`, `authGuard`/`adminGuard`/`guestGuard`, sidebar persona switcher & sign-out, live `EventSource` stream integration, and all UX upgrades across Rules, Channels, Inbox, and Admin Console. Added `ADR-005` and verified via Jest (`22/22`), Karma (`19/19`), live API E2E script (`verify-v2-e2e.cjs`), and login UI screenshot (`00-demo-login.png`).
 
+---
+
+## Prompt #019 — Theme-Aligned Dark Mode Email Preview Card
+- **Timestamp:** 2026-12-08 12:48 (+01:00)
+- **Phase:** Post-M5 Dark Mode Visual Polish
+- **Prompt (verbatim):**
+  > in the notification page, the email message component has the same style in dark mode, fix that to follow the general styling
+- **Intent:** Replace hardcoded light-only Tailwind classes (`bg-white`, `bg-slate-50`, `text-slate-900`, `border-slate-200`) on the Email Message preview card with semantic theme tokens so it adapts cleanly to Dark Mode as well as Light Mode.
+- **AI Output Summary:**
+  - Updated `NotificationPreviewComponent` (`notification-preview.component.ts`) Email card to use semantic theme surfaces (`bg-card dark:bg-background/60`, `bg-surface-subtle`, `border-border`, `text-foreground`, `text-muted-foreground`), replaced the raw `MIME / HTML` pill with reusable `<app-badge tone="neutral">`, and upgraded the `Open Source Event ↗` link to `<a z-button zSize="sm">` for consistent dark/light button styling.
+
+
 
 
 
