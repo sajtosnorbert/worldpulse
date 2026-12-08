@@ -2,11 +2,9 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -17,7 +15,6 @@ import {
   lucidePower,
   lucideRefreshCw,
   lucideRotateCcw,
-  lucideX,
   lucideZap,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
@@ -31,10 +28,15 @@ import type {
 import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardInputComponent } from '@/shared/components/input';
+import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { ZardTableImports } from '@/shared/components/table';
+import { ZardTextareaComponent } from '@/shared/components/textarea';
 import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
+import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
 
 @Component({
   selector: 'app-admin-view',
@@ -44,8 +46,13 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
     FormsModule,
     NgIcon,
     ZardButtonComponent,
+    ZardInputComponent,
+    ZardSelectImports,
     ZardSwitchComponent,
+    ZardTableImports,
+    ZardTextareaComponent,
     AppBadgeComponent,
+    AppSlideOverComponent,
     DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
@@ -58,7 +65,6 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
       lucidePower,
       lucideRefreshCw,
       lucideRotateCcw,
-      lucideX,
       lucideZap,
     }),
   ],
@@ -80,7 +86,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
         </button>
       </div>
 
-      <!-- Unified Hairline Telemetry Bar (replaces 4 generic KPI boxes) -->
+      <!-- Unified Hairline Telemetry Bar -->
       @if (state.adminOverview(); as overview) {
         <div class="grid divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 sm:divide-y-0 lg:divide-x">
           <div class="p-4 space-y-1">
@@ -146,7 +152,6 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
       <div class="grid gap-6 lg:grid-cols-12">
         <!-- Left: Live Feed & Incident Simulator -->
         <section class="overflow-hidden rounded-lg border border-border bg-card lg:col-span-7">
-          <!-- Live USGS Feed Bar -->
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div class="space-y-0.5">
               <div class="flex items-center gap-2">
@@ -175,7 +180,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
               <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Recent Polls
               </div>
-              <div class="space-y-1 max-h-24 overflow-y-auto">
+              <div class="scrollbar-thin space-y-1 max-h-24 overflow-y-auto">
                 @for (run of recentRuns(); track run.id) {
                   <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
                     <div class="flex items-center gap-2 min-w-0">
@@ -241,39 +246,40 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                 (ngSubmit)="injectCustomEvent()"
               >
                 <div class="grid gap-3 sm:grid-cols-2">
-                  <div class="space-y-1">
-                    <label for="sim-cat" class="text-[11px] font-medium text-foreground">Category</label>
-                    <select
+                  <div class="space-y-1.5">
+                    <label for="sim-cat" class="block text-[11px] font-medium text-foreground">Category</label>
+                    <z-select
                       id="sim-cat"
-                      name="simCategory"
-                      [value]="customEvent().category"
-                      (change)="patchCustom({ category: $any($event.target).value })"
-                      class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+                      class="w-full"
+                      zSize="sm"
+                      [zValue]="customEvent().category"
+                      (zSelectionChange)="onCustomCategoryChange($event)"
                     >
-                      <option value="breaking_news">Breaking News</option>
-                      <option value="market_movement">Market Movement</option>
-                      <option value="natural_disaster">Natural Disaster</option>
-                    </select>
+                      <z-select-item zValue="breaking_news">Breaking News</z-select-item>
+                      <z-select-item zValue="market_movement">Market Movement</z-select-item>
+                      <z-select-item zValue="natural_disaster">Natural Disaster</z-select-item>
+                    </z-select>
                   </div>
-                  <div class="space-y-1">
-                    <label for="sim-sev" class="text-[11px] font-medium text-foreground">Severity</label>
-                    <select
+                  <div class="space-y-1.5">
+                    <label for="sim-sev" class="block text-[11px] font-medium text-foreground">Severity</label>
+                    <z-select
                       id="sim-sev"
-                      name="simSeverity"
-                      [value]="customEvent().severity"
-                      (change)="patchCustom({ severity: $any($event.target).value })"
-                      class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+                      class="w-full"
+                      zSize="sm"
+                      [zValue]="customEvent().severity"
+                      (zSelectionChange)="onCustomSeverityChange($event)"
                     >
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                      <option value="critical">Critical</option>
-                    </select>
+                      <z-select-item zValue="low">Low</z-select-item>
+                      <z-select-item zValue="medium">Medium</z-select-item>
+                      <z-select-item zValue="high">High</z-select-item>
+                      <z-select-item zValue="critical">Critical</z-select-item>
+                    </z-select>
                   </div>
                 </div>
-                <div class="space-y-1">
-                  <label for="sim-title" class="text-[11px] font-medium text-foreground">Title *</label>
+                <div class="space-y-1.5">
+                  <label for="sim-title" class="block text-[11px] font-medium text-foreground">Title *</label>
                   <input
+                    z-input
                     id="sim-title"
                     name="simTitle"
                     type="text"
@@ -281,12 +287,12 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                     placeholder="e.g. Emergency outage hits transatlantic fiber hub"
                     [value]="customEvent().title"
                     (input)="patchCustom({ title: $any($event.target).value })"
-                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
                   />
                 </div>
-                <div class="space-y-1">
-                  <label for="sim-summary" class="text-[11px] font-medium text-foreground">Summary *</label>
+                <div class="space-y-1.5">
+                  <label for="sim-summary" class="block text-[11px] font-medium text-foreground">Summary *</label>
                   <textarea
+                    z-textarea
                     id="sim-summary"
                     name="simSummary"
                     rows="2"
@@ -294,7 +300,6 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                     placeholder="Short incident summary..."
                     [value]="customEvent().summary"
                     (input)="patchCustom({ summary: $any($event.target).value })"
-                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
                   ></textarea>
                 </div>
                 <div class="flex justify-end">
@@ -354,7 +359,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
         </section>
       </div>
 
-      <!-- Dense Operational Delivery Audit Log -->
+      <!-- Dense Operational Delivery Audit Log (Zard Select filters + Zard Table) -->
       <section class="overflow-hidden rounded-lg border border-border bg-card">
         <div class="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -370,33 +375,33 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <select
+            <z-select
               id="admin-status-filter"
-              name="adminStatusFilter"
-              aria-label="Filter deliveries by status"
-              [value]="statusFilter()"
-              (change)="statusFilter.set($any($event.target).value)"
-              class="rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+              class="w-36"
+              zSize="sm"
+              [zValue]="statusFilter()"
+              zPlaceholder="All Statuses"
+              (zSelectionChange)="statusFilter.set(asSingle($event))"
             >
-              <option value="all">All Statuses</option>
-              <option value="sent">Sent</option>
-              <option value="failed">Failed</option>
-              <option value="suppressed">Suppressed</option>
-            </select>
+              <z-select-item zValue="all">All Statuses</z-select-item>
+              <z-select-item zValue="sent">Sent</z-select-item>
+              <z-select-item zValue="failed">Failed</z-select-item>
+              <z-select-item zValue="suppressed">Suppressed</z-select-item>
+            </z-select>
 
-            <select
+            <z-select
               id="admin-channel-filter"
-              name="adminChannelFilter"
-              aria-label="Filter deliveries by channel"
-              [value]="channelFilter()"
-              (change)="channelFilter.set($any($event.target).value)"
-              class="rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+              class="w-40"
+              zSize="sm"
+              [zValue]="channelFilter()"
+              zPlaceholder="All Channels"
+              (zSelectionChange)="channelFilter.set(asSingle($event))"
             >
-              <option value="all">All Channels</option>
+              <z-select-item zValue="all">All Channels</z-select-item>
               @for (ct of state.channelTypes(); track ct.type) {
-                <option [value]="ct.type">{{ ct.displayName }}</option>
+                <z-select-item [zValue]="ct.type">{{ ct.displayName }}</z-select-item>
               }
-            </select>
+            </z-select>
           </div>
         </div>
 
@@ -404,34 +409,34 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
           tabindex="0"
           role="region"
           aria-labelledby="audit-table-caption"
-          class="table-wrapper"
+          class="table-wrapper scrollbar-thin"
         >
-          <table class="text-left text-xs">
-            <thead class="bg-surface-subtle text-[11px] uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Time</th>
-                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Event & Rule</th>
-                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Channel</th>
-                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Status</th>
-                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Tries</th>
-                <th scope="col" class="border-b border-border px-4 py-2.5 text-right font-medium">Actions</th>
+          <table z-table zSize="compact" class="text-left text-xs">
+            <thead z-table-header class="bg-surface-subtle text-[11px] uppercase tracking-wider text-muted-foreground">
+              <tr z-table-row>
+                <th z-table-head scope="col" class="px-4 py-2.5 font-medium">Time</th>
+                <th z-table-head scope="col" class="px-4 py-2.5 font-medium">Event & Rule</th>
+                <th z-table-head scope="col" class="px-4 py-2.5 font-medium">Channel</th>
+                <th z-table-head scope="col" class="px-4 py-2.5 font-medium">Status</th>
+                <th z-table-head scope="col" class="px-4 py-2.5 font-medium">Tries</th>
+                <th z-table-head scope="col" class="px-4 py-2.5 text-right font-medium">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border bg-card">
+            <tbody z-table-body class="divide-y divide-border bg-card">
               @for (row of filteredDeliveries(); track row.id) {
-                <tr class="transition-colors hover:bg-surface-subtle/60">
-                  <td data-label="Time" class="whitespace-nowrap px-4 py-3 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <tr z-table-row class="transition-colors hover:bg-surface-subtle/60">
+                  <td z-table-cell data-label="Time" class="whitespace-nowrap px-4 py-3 font-mono text-[11px] tabular-nums text-muted-foreground">
                     {{ row.createdAt | date: 'MMM d, HH:mm' }}
                   </td>
-                  <td data-label="Event" class="max-w-xs px-4 py-3">
+                  <td z-table-cell data-label="Event" class="max-w-xs px-4 py-3">
                     <div class="truncate font-medium text-foreground">{{ row.eventTitle ?? row.eventId }}</div>
                     <div class="truncate text-[11px] text-muted-foreground">{{ row.ruleName ?? row.ruleId }}</div>
                   </td>
-                  <td data-label="Channel" class="whitespace-nowrap px-4 py-3">
+                  <td z-table-cell data-label="Channel" class="whitespace-nowrap px-4 py-3">
                     <app-badge tone="neutral">{{ row.channelType }}</app-badge>
                     <div class="mt-1 text-[11px] text-muted-foreground">{{ row.channelLabel }}</div>
                   </td>
-                  <td data-label="Status" class="max-w-xs px-4 py-3">
+                  <td z-table-cell data-label="Status" class="max-w-xs px-4 py-3">
                     <app-delivery-status-badge [status]="row.status" />
                     @if (row.lastError) {
                       <div class="mt-1 break-words font-mono text-[10px] text-rose-500">{{ row.lastError }}</div>
@@ -440,10 +445,10 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                       <div class="mt-1 font-mono text-[10px] text-amber-500">{{ row.suppressionReason }}</div>
                     }
                   </td>
-                  <td data-label="Tries" class="px-4 py-3 font-mono tabular-nums text-muted-foreground">
+                  <td z-table-cell data-label="Tries" class="px-4 py-3 font-mono tabular-nums text-muted-foreground">
                     {{ row.attemptCount }}
                   </td>
-                  <td data-label="Actions" class="whitespace-nowrap px-4 py-3 text-right">
+                  <td z-table-cell data-label="Actions" class="whitespace-nowrap px-4 py-3 text-right">
                     <div class="inline-flex items-center gap-1.5">
                       <button
                         z-button
@@ -478,54 +483,34 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
       </section>
     </div>
 
-    <!-- Slide-Over Drawer: Delivery Payload Inspector -->
-    <dialog
-      #previewDialog
-      class="drawer-right drawer-sm"
-      aria-labelledby="admin-preview-title"
+    <!-- Slide-Over: Delivery Payload Inspector -->
+    <app-slide-over
+      [open]="previewDrawerOpen()"
+      size="sm"
+      title="Delivery Payload"
+      [subtitle]="previewSubtitle()"
+      titleId="admin-preview-title"
+      (closed)="closePreview()"
     >
-      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-        <div>
-          <h1 id="admin-preview-title" class="text-base font-semibold text-foreground">
-            Delivery Payload
-          </h1>
-          @if (inspectedDelivery(); as item) {
-            <p class="font-mono text-[11px] text-muted-foreground">
-              {{ item.channelType }} · {{ item.status }} · attempt #{{ item.attemptCount }}
-            </p>
-          }
-        </div>
-        <button
-          z-button
-          type="button"
-          zType="ghost"
-          zSize="icon-sm"
-          aria-label="Close payload inspector"
-          (click)="closePreview()"
-        >
-          <ng-icon name="lucideX" />
-        </button>
-      </div>
-      <div class="flex-1 overflow-y-auto p-6">
-        <app-notification-preview [rendered]="inspectedDelivery()?.renderedPayload ?? null" />
-      </div>
-      <div class="flex shrink-0 justify-end border-t border-border bg-card px-6 py-3.5">
+      <app-notification-preview [rendered]="inspectedDelivery()?.renderedPayload ?? null" />
+
+      <div drawer-footer class="flex w-full justify-end">
         <button z-button type="button" zType="outline" zSize="sm" (click)="closePreview()">
           Close
         </button>
       </div>
-    </dialog>
+    </app-slide-over>
   `,
 })
 export class AdminViewComponent {
   protected readonly state = inject(AppStateService);
   private readonly api = inject(AlertApiService);
-  private readonly previewDialog = viewChild<ElementRef<HTMLDialogElement>>('previewDialog');
 
   protected readonly pollingUsgs = signal(false);
   protected readonly simulatingId = signal<string | null>(null);
   protected readonly retryingId = signal<string | null>(null);
   protected readonly showCustomSim = signal(false);
+  protected readonly previewDrawerOpen = signal(false);
 
   protected readonly statusFilter = signal('all');
   protected readonly channelFilter = signal('all');
@@ -556,6 +541,24 @@ export class AdminViewComponent {
       return true;
     });
   });
+
+  protected readonly previewSubtitle = computed(() => {
+    const item = this.inspectedDelivery();
+    if (!item) return '';
+    return `${item.channelType} · ${item.status} · attempt #${item.attemptCount}`;
+  });
+
+  protected asSingle(val: string | string[]): string {
+    return Array.isArray(val) ? (val[0] ?? '') : val;
+  }
+
+  protected onCustomCategoryChange(val: string | string[]): void {
+    this.patchCustom({ category: this.asSingle(val) as EventCategory });
+  }
+
+  protected onCustomSeverityChange(val: string | string[]): void {
+    this.patchCustom({ severity: this.asSingle(val) as EventSeverity });
+  }
 
   protected patchCustom(partial: Partial<{
     category: EventCategory;
@@ -676,10 +679,10 @@ export class AdminViewComponent {
 
   protected openPayloadPreview(row: DeliveryRecord): void {
     this.inspectedDelivery.set(row);
-    this.previewDialog()?.nativeElement.showModal();
+    this.previewDrawerOpen.set(true);
   }
 
   protected closePreview(): void {
-    this.previewDialog()?.nativeElement.close();
+    this.previewDrawerOpen.set(false);
   }
 }

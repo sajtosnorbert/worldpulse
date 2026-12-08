@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ChannelConfigField } from '@world-alert/shared';
+import { ZardInputComponent } from '@/shared/components/input';
+import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 
 /**
  * Schema-driven dynamic form renderer for Notification Channels.
- * Automatically renders inputs & validation from backend ChannelConfigField descriptors.
+ * Uses Zard UI input, select, and switch components uniformly.
  */
 @Component({
   selector: 'app-schema-channel-form',
   standalone: true,
-  imports: [ZardSwitchComponent],
+  imports: [ZardInputComponent, ZardSelectImports, ZardSwitchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -47,22 +49,21 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
             </label>
 
             @if (field.type === 'select') {
-              <select
+              <z-select
                 [id]="'ch-field-' + field.key"
-                [name]="field.key"
-                [required]="field.required"
-                [value]="getStringValue(field.key, field.defaultValue)"
-                [attr.aria-invalid]="errors()[field.key] ? 'true' : null"
-                [attr.aria-describedby]="describedBy(field)"
-                (change)="onSelectChange(field.key, $event)"
-                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                class="w-full"
+                [zValue]="getStringValue(field.key, field.defaultValue)"
+                [zInvalid]="!!errors()[field.key]"
+                [zPlaceholder]="'Select ' + field.label"
+                (zSelectionChange)="onSelectValueChange(field.key, $event)"
               >
                 @for (opt of field.options ?? []; track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
+                  <z-select-item [zValue]="opt.value">{{ opt.label }}</z-select-item>
                 }
-              </select>
+              </z-select>
             } @else {
               <input
+                z-input
                 [id]="'ch-field-' + field.key"
                 [name]="field.key"
                 [type]="field.type"
@@ -76,8 +77,7 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
                 [attr.aria-invalid]="errors()[field.key] ? 'true' : null"
                 [attr.aria-describedby]="describedBy(field)"
                 (input)="onTextChange(field.key, $event)"
-                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-500/20"
-                [class.font-mono]="field.type === 'url' || field.type === 'email'"
+                [class]="field.type === 'url' || field.type === 'email' ? 'font-mono' : ''"
               />
             }
 
@@ -134,9 +134,9 @@ export class SchemaChannelFormComponent {
     this.onFieldChange(key, target.value);
   }
 
-  protected onSelectChange(key: string, event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.onFieldChange(key, target.value);
+  protected onSelectValueChange(key: string, nextVal: string | string[]): void {
+    const val = Array.isArray(nextVal) ? (nextVal[0] ?? '') : nextVal;
+    this.onFieldChange(key, val);
   }
 
   protected onFieldChange(key: string, nextVal: unknown): void {

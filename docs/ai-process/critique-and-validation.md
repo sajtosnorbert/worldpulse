@@ -27,6 +27,7 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-017** | Post-M5 | Shared Contracts Audit | Audited `apps/api` vs `apps/web` for duplicated types & DTOs | **Consolidated into `@world-alert/shared`:** Extracted mirrored domain models, API DTOs, and enum type guards into `packages/shared` (dual CJS/ESM build) instead of risky TS path aliases across `rootDir` boundaries. Also caught & removed stray `"world-alert-platform": "file:../.."` entry in `apps/web/package.json`. |
 | **CV-018** | Post-M5 | Dev Runner Verification | Human tested `npm run dev:api` locally and hit startup failure | **Caught `tsx`/esbuild incompatibility with NestJS decorators:** `tsx` does not support `emitDecoratorMetadata` and errored on `@Inject` parameter decorators (missed earlier because E2E ran `node dist/main.js`). Replaced `tsx` with `@nestjs/cli` (`nest start --watch`) + `nest-cli.json`, and verified live HTTP responses directly via `npm run dev:api`. |
 | **CV-019** | Post-M5 | Visual / Component Audit | Human spotted vertical misalignment between `CRITICAL` and `SENT` badges in Inbox | **Standardized reusable badges:** `<app-severity-badge>` had default `display: inline` host while `SENT` was an ad-hoc `<span>`. Built `<app-badge>` (wrapping Zard `ZardBadgeComponent` with fixed `h-5` + `inline-flex items-center` host) and `<app-delivery-status-badge>`, replaced all ad-hoc badges across 5 views, and added Karma regression test. |
+| **CV-020** | Post-M5 | Component Library Audit | Migrated raw inputs/selects/checkboxes/tables to Zard UI (`z-select`, `z-input`, `z-checkbox`, `z-textarea`, `z-table`) | **Caught 3 CDK/Zard traps via source inspection:** (1) `z-select` CDK Overlay renders behind `<dialog>.showModal()` top layer → replaced with CDK-compatible `AppSlideOverComponent` (`z-50` under `.cdk-overlay-container` `z-1000`); (2) imported missing `@angular/cdk/overlay-prebuilt.css`; (3) `z-select` rejects empty string `''` → mapped Metric Filter `"None"` to `'none'` sentinel. |
 
 ---
 
@@ -160,6 +161,16 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Context:** Human visual inspection of the Notification Inbox header caught `CRITICAL` (`<app-severity-badge>`) sitting lower than the adjacent `SENT` badge.
 - **Root Cause:** Angular custom element hosts default to `display: inline`, causing `<app-severity-badge>` to baseline-align differently from a sibling `<span class="inline-flex ...">`, while ad-hoc status pills across views duplicated slightly inconsistent padding (`py-0.5` vs `h-5`).
 - **Action Taken:** Introduced `<app-badge>` (wrapping Zard UI's `ZardBadgeComponent`) and `<app-delivery-status-badge>`, added `host: { class: 'inline-flex items-center shrink-0' }` across all badge components, replaced all ad-hoc badge `<span>` elements across Rules, Channels, Inbox, Events, and Admin views, and added `app-badge.component.spec.ts`.
+
+### CV-020 — Standardizing on Zard UI Form/Table Primitives & Solving CDK Overlay + Top-Layer Conflicts
+- **Phase:** Post-M5 Component Consistency Pass
+- **Context:** Audited remaining raw HTML controls and installed Zard UI `select`, `checkbox`, `textarea`, and `table` alongside existing `input`, `input-group`, `button`, `badge`, `switch`, `alert`, and `empty`.
+- **Findings from Inspecting Generated Source Code:**
+  1. `ZardSelectComponent` renders its dropdown via Angular CDK `Overlay` (`.cdk-overlay-container` appended to `document.body`). Native `<dialog>.showModal()` lives in the browser top layer above `.cdk-overlay-container`, which would make `<z-select>` dropdowns invisible inside our Rule Builder and Channel Configurator drawers.
+  2. `@angular/cdk/overlay-prebuilt.css` was not yet imported in `apps/web/src/styles.css`, which is required for CDK overlay fixed positioning and backdrop stacking.
+  3. `ZardSelectComponent.selectItem()` explicitly rejects `value === ''`, which would break the `"None"` option in the Rule Builder's optional Metric Filter.
+- **Action Taken:** Imported `@angular/cdk/overlay-prebuilt.css`, built reusable `AppSlideOverComponent` (`z-40`/`z-50` with `Escape` check for active `.cdk-overlay-pane`s so `z-select` closes before the drawer), used `'none'` sentinel for the optional Metric Filter, and migrated all views to Zard `select`, `input`, `input-group`, `textarea`, `checkbox`, and `table`.
+
 
 
 

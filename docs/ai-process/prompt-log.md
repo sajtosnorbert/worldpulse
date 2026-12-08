@@ -135,6 +135,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Created `AppBadgeComponent` (`<app-badge>`) wrapping Zard UI's `ZardBadgeComponent` with fixed `h-5`, `leading-none`, and `inline-flex items-center` host classes, plus `DeliveryStatusBadgeComponent` (`<app-delivery-status-badge>`), and refactored `SeverityBadgeComponent` + all 5 views (`rules`, `channels`, `inbox`, `events`, `admin`) to use them everywhere.
   - Added Karma regression test (`app-badge.component.spec.ts`) verifying consistent host flex alignment and `h-5` badge heights.
 
+---
+
+## Prompt #010 — Migrating All Inputs, Selects, Checkboxes, Textareas & Tables to Zard UI
+- **Timestamp:** 2026-12-08 11:17 (+01:00)
+- **Phase:** Post-M5 Component Library Standardization
+- **Prompt (verbatim):**
+  > for select fields use zard select componponent, for input fields use zard input component, also check for other existing zard components that can be easily used
+- **Intent:** Replace remaining raw HTML `<input>`, `<select>`, `<textarea>`, `<input type="checkbox">`, and `<table>` elements with native Zard UI components (`z-select`, `input[z-input]`, `z-input-group`, `textarea[z-textarea]`, `z-checkbox`, `table[z-table]`).
+- **AI Output Summary:**
+  - Installed `select`, `checkbox`, `table`, and `textarea` via `zard-cli` and inspected their source code before wiring templates.
+  - Caught 3 non-obvious integration traps upfront (`CV-020`): (1) `z-select` uses Angular CDK Overlay (`.cdk-overlay-container`), which would render behind native `<dialog>.showModal()` top-layer drawers; (2) `@angular/cdk/overlay-prebuilt.css` was not imported in `styles.css`; (3) `ZardSelectComponent.selectItem` rejects empty string `''` values (requiring a `'none'` sentinel for the optional Metric Filter).
+  - Created `AppSlideOverComponent` (CDK-compatible `z-40`/`z-50` drawer with `Esc` guard for open CDK overlays) and migrated `SchemaChannelFormComponent`, `RulesViewComponent`, `ChannelsViewComponent`, and `AdminViewComponent` to Zard UI components throughout.
+
+
 
 
 

@@ -2,12 +2,10 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnDestroy,
   computed,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -22,7 +20,6 @@ import {
   lucideSearch,
   lucideTrash2,
   lucideWebhook,
-  lucideX,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -38,7 +35,11 @@ import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardCheckboxComponent } from '@/shared/components/checkbox';
 import { ZardEmptyComponent } from '@/shared/components/empty';
+import { ZardInputComponent } from '@/shared/components/input';
+import { ZardInputGroupImports } from '@/shared/components/input-group';
+import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import {
@@ -46,6 +47,7 @@ import {
   severityAccentBarClass,
   SeverityBadgeComponent,
 } from '@/shared/ui/severity-badge.component';
+import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
 
 @Component({
   selector: 'app-rules-view',
@@ -55,10 +57,15 @@ import {
     FormsModule,
     NgIcon,
     ZardButtonComponent,
+    ZardCheckboxComponent,
+    ZardInputComponent,
+    ZardInputGroupImports,
+    ZardSelectImports,
     ZardSwitchComponent,
     ZardAlertComponent,
     ZardEmptyComponent,
     AppBadgeComponent,
+    AppSlideOverComponent,
     SeverityBadgeComponent,
   ],
   viewProviders: [
@@ -73,7 +80,6 @@ import {
       lucideSearch,
       lucideTrash2,
       lucideWebhook,
-      lucideX,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,23 +107,24 @@ import {
         />
       }
 
-      <!-- Unified Search & Segmented Category Filter -->
+      <!-- Unified Search (Zard InputGroup) & Segmented Category Filter -->
       <search class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div class="relative w-full sm:max-w-sm">
-          <ng-icon
-            name="lucideSearch"
-            class="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            id="rules-search-input"
-            name="rulesSearch"
-            type="search"
-            aria-label="Filter alert rules"
-            placeholder="Filter by rule name or keyword..."
-            [value]="searchQuery()"
-            (input)="searchQuery.set($any($event.target).value)"
-            class="w-full rounded-md border border-input bg-card py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
-          />
+        <div class="w-full sm:max-w-sm">
+          <z-input-group class="bg-card">
+            <z-input-group-addon>
+              <ng-icon name="lucideSearch" class="size-3.5 text-muted-foreground" />
+            </z-input-group-addon>
+            <input
+              z-input
+              id="rules-search-input"
+              name="rulesSearch"
+              type="search"
+              aria-label="Filter alert rules"
+              placeholder="Filter by rule name or keyword..."
+              [value]="searchQuery()"
+              (input)="searchQuery.set($any($event.target).value)"
+            />
+          </z-input-group>
         </div>
 
         <div
@@ -142,7 +149,7 @@ import {
         </div>
       </search>
 
-      <!-- Structured Hairline List (Linear / Better Stack pattern) -->
+      <!-- Structured Hairline List -->
       @if (filteredRules().length === 0) {
         <div class="rounded-lg border border-border bg-card p-10">
           <z-empty
@@ -165,14 +172,12 @@ import {
               class="group relative flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-60]="!rule.isActive"
             >
-              <!-- Left 3px Severity Bar -->
               <span
                 class="absolute inset-y-2 left-0 w-[3px] rounded-r-full"
                 [class]="rule.isActive ? accentBar(rule.minSeverity) : 'bg-muted-foreground/30'"
                 aria-hidden="true"
               ></span>
 
-              <!-- Left: Rule Identity & Condition Formula -->
               <div class="min-w-0 flex-1 space-y-1.5 pl-1.5">
                 <div class="flex flex-wrap items-center gap-2">
                   <button
@@ -188,7 +193,6 @@ import {
                   }
                 </div>
 
-                <!-- Monospace Condition Telemetry Line -->
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-muted-foreground">
                   <span>{{ formatCat(rule.category) }}</span>
                   @if (rule.metricField && rule.metricMinValue !== null) {
@@ -212,9 +216,7 @@ import {
                 </div>
               </div>
 
-              <!-- Right: Compact Channel Icons + Controls -->
               <div class="flex shrink-0 items-center justify-between gap-4 pl-1.5 sm:justify-end sm:pl-0">
-                <!-- Channel Icon Cluster -->
                 <div class="flex items-center gap-1.5">
                   @for (ch of resolveRuleChannels(rule); track ch.id) {
                     <span
@@ -235,12 +237,10 @@ import {
                   }
                 </div>
 
-                <!-- Timestamp -->
                 <span class="hidden font-mono text-[11px] tabular-nums text-muted-foreground md:inline">
                   {{ rule.updatedAt | date: 'MMM d, HH:mm' }}
                 </span>
 
-                <!-- Switch + Actions -->
                 <div class="flex items-center gap-2">
                   <z-switch
                     [zId]="'rule-toggle-' + rule.id"
@@ -304,39 +304,17 @@ import {
       }
     </div>
 
-    <!-- Right-Side Slide-Over Rule Builder Drawer (Sticky Header + Sticky Footer + Auto-Updating Dry-Run) -->
-    <dialog
-      #ruleDialog
-      class="drawer-right"
-      aria-labelledby="rule-builder-title"
-      (close)="onDrawerClosed()"
+    <!-- CDK-Compatible Slide-Over Rule Builder Drawer -->
+    <app-slide-over
+      [open]="drawerOpen()"
+      [title]="editingRuleId() ? 'Edit Alert Rule' : 'New Alert Rule'"
+      subtitle="Conditions are automatically evaluated against recent events below."
+      titleId="rule-builder-title"
+      (closed)="closeDrawer()"
     >
-      <!-- Sticky Header -->
-      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-        <div>
-          <h1 id="rule-builder-title" class="text-base font-semibold text-foreground">
-            {{ editingRuleId() ? 'Edit Alert Rule' : 'New Alert Rule' }}
-          </h1>
-          <p class="text-xs text-muted-foreground">
-            Conditions are automatically evaluated against recent events below.
-          </p>
-        </div>
-        <button
-          z-button
-          type="button"
-          zType="ghost"
-          zSize="icon-sm"
-          aria-label="Close rule builder"
-          (click)="closeDrawer()"
-        >
-          <ng-icon name="lucideX" />
-        </button>
-      </div>
-
-      <!-- Scrollable Body -->
       <form
         id="rule-builder-form"
-        class="flex-1 space-y-6 overflow-y-auto px-6 py-5"
+        class="space-y-6"
         (ngSubmit)="saveRule()"
       >
         @if (formError()) {
@@ -370,21 +348,20 @@ import {
           <span class="text-muted-foreground">· {{ draft().cooldownMinutes }}m cooldown</span>
         </div>
 
-        <!-- Rule Name -->
+        <!-- Rule Name (Zard Input) -->
         <div class="space-y-1.5">
           <label for="rule-name" class="block text-xs font-medium text-foreground">
             Rule Name <span class="text-rose-500" aria-hidden="true">*</span>
           </label>
           <input
+            z-input
             id="rule-name"
             name="ruleName"
             type="text"
             required
-            autofocus
             placeholder="e.g. Pacific M5.0+ Earthquakes or Tech Volatility"
             [value]="draft().name"
             (input)="patchDraft({ name: $any($event.target).value })"
-            class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
           />
         </div>
 
@@ -443,13 +420,14 @@ import {
           </fieldset>
         </div>
 
-        <!-- Keywords (IME-safe) -->
+        <!-- Keywords (Zard Input + Button) -->
         <div class="space-y-1.5">
           <label for="keyword-input" class="block text-xs font-medium text-foreground">
             Keywords <span class="font-normal text-muted-foreground">(optional · matches any)</span>
           </label>
-          <div class="flex gap-2">
+          <div class="flex items-center gap-2">
             <input
+              z-input
               id="keyword-input"
               name="keywordInput"
               type="text"
@@ -457,16 +435,16 @@ import {
               [value]="keywordInput()"
               (input)="keywordInput.set($any($event.target).value)"
               (keydown)="onKeywordKeydown($event)"
-              class="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+              class="flex-1"
             />
-            <button z-button type="button" zType="outline" zSize="sm" (click)="addKeyword()">
+            <button z-button type="button" zType="outline" (click)="addKeyword()">
               Add
             </button>
           </div>
           @if (draft().keywords.length > 0) {
             <div class="flex flex-wrap gap-1.5 pt-1">
               @for (kw of draft().keywords; track kw) {
-                <span class="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
+                <span class="inline-flex h-5 items-center gap-1 rounded-md border border-border bg-secondary px-2 font-mono text-[11px] leading-none text-foreground">
                   {{ kw }}
                   <button
                     type="button"
@@ -482,26 +460,27 @@ import {
           }
         </div>
 
-        <!-- Metric Threshold & Cooldown -->
+        <!-- Metric Threshold (Zard Select + Zard Input) & Cooldown -->
         <div class="grid gap-3 sm:grid-cols-3">
           <div class="space-y-1.5">
             <label for="metric-field" class="block text-xs font-medium text-foreground">Metric Filter</label>
-            <select
+            <z-select
               id="metric-field"
-              name="metricField"
-              [value]="draft().metricField ?? ''"
-              (change)="onMetricFieldChange($any($event.target).value)"
-              class="w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs text-foreground"
+              class="w-full"
+              [zValue]="draft().metricField ?? 'none'"
+              zPlaceholder="None"
+              (zSelectionChange)="onMetricFieldChange($event)"
             >
-              <option value="">None</option>
-              <option value="magnitude">Magnitude (Quake)</option>
-              <option value="percentChange">|% Change| (Market)</option>
-            </select>
+              <z-select-item zValue="none">None</z-select-item>
+              <z-select-item zValue="magnitude">Magnitude (Quake)</z-select-item>
+              <z-select-item zValue="percentChange">|% Change| (Market)</z-select-item>
+            </z-select>
           </div>
 
           <div class="space-y-1.5">
             <label for="metric-min" class="block text-xs font-medium text-foreground">Min Threshold</label>
             <input
+              z-input
               id="metric-min"
               name="metricMinValue"
               type="number"
@@ -510,13 +489,14 @@ import {
               [value]="draft().metricMinValue ?? ''"
               (input)="onMetricValueChange($any($event.target).value)"
               placeholder="5.0"
-              class="w-full rounded-md border border-input bg-background px-2.5 py-2 font-mono text-xs text-foreground disabled:opacity-40"
+              class="font-mono"
             />
           </div>
 
           <div class="space-y-1.5">
             <label for="cooldown-min" class="block text-xs font-medium text-foreground">Cooldown (min)</label>
             <input
+              z-input
               id="cooldown-min"
               name="cooldownMinutes"
               type="number"
@@ -524,12 +504,12 @@ import {
               max="1440"
               [value]="draft().cooldownMinutes"
               (input)="patchDraft({ cooldownMinutes: +$any($event.target).value || 0 })"
-              class="w-full rounded-md border border-input bg-background px-2.5 py-2 font-mono text-xs text-foreground"
+              class="font-mono"
             />
           </div>
         </div>
 
-        <!-- Target Destinations -->
+        <!-- Target Destinations (Zard Checkbox) -->
         <fieldset class="space-y-2">
           <legend class="text-xs font-medium text-foreground">
             Delivery Destinations <span class="text-rose-500" aria-hidden="true">*</span>
@@ -541,22 +521,24 @@ import {
           } @else {
             <div class="divide-y divide-border overflow-hidden rounded-lg border border-border">
               @for (ch of state.channels(); track ch.id) {
-                <label class="flex cursor-pointer items-center justify-between gap-3 bg-background px-3 py-2.5 text-xs transition hover:bg-surface-subtle">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
-                      class="size-3.5 accent-sky-500"
-                      [checked]="draft().channelIds.includes(ch.id)"
-                      (change)="toggleChannelSelection(ch.id)"
-                    />
-                    <ng-icon [name]="channelIcon(ch.channelType)" class="size-3.5 text-muted-foreground" />
-                    <span class="truncate font-medium text-foreground">{{ ch.label }}</span>
-                    <span class="font-mono text-[10px] uppercase text-muted-foreground">{{ ch.channelType }}</span>
-                  </div>
+                <div class="flex items-center justify-between gap-3 bg-background px-3 py-2.5 text-xs transition hover:bg-surface-subtle">
+                  <z-checkbox
+                    [zId]="'rule-ch-' + ch.id"
+                    [ngModel]="draft().channelIds.includes(ch.id)"
+                    (ngModelChange)="setChannelSelected(ch.id, $event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    class="min-w-0 flex-1"
+                  >
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <ng-icon [name]="channelIcon(ch.channelType)" class="size-3.5 shrink-0 text-muted-foreground" />
+                      <span class="truncate font-medium text-foreground">{{ ch.label }}</span>
+                      <app-badge tone="neutral">{{ ch.channelType }}</app-badge>
+                    </span>
+                  </z-checkbox>
                   @if (!ch.isActive) {
-                    <span class="font-mono text-[10px] uppercase text-muted-foreground">Paused</span>
+                    <app-badge tone="neutral">Paused</app-badge>
                   }
-                </label>
+                </div>
               }
             </div>
           }
@@ -593,7 +575,7 @@ import {
                 0 recent events match these criteria. Lower severity, remove a keyword, or simulate an event in Admin Console.
               </p>
             } @else {
-              <ul class="space-y-2 max-h-52 overflow-y-auto pr-1">
+              <ul class="scrollbar-thin space-y-2 max-h-52 overflow-y-auto pr-1">
                 @for (item of preview.matches; track item.event.id) {
                   <li class="rounded-md border border-border bg-card p-2.5 space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
@@ -617,8 +599,7 @@ import {
         </div>
       </form>
 
-      <!-- Sticky Footer (Always Visible) -->
-      <div class="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-card px-6 py-3.5">
+      <div drawer-footer class="flex w-full items-center justify-between gap-3">
         <span class="text-[11px] text-muted-foreground">
           Dry-run sends no notifications.
         </span>
@@ -637,16 +618,16 @@ import {
           </button>
         </div>
       </div>
-    </dialog>
+    </app-slide-over>
   `,
 })
 export class RulesViewComponent implements OnDestroy {
   protected readonly state = inject(AppStateService);
   private readonly api = inject(AlertApiService);
-  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('ruleDialog');
 
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
 
+  protected readonly drawerOpen = signal(false);
   protected readonly searchQuery = signal('');
   protected readonly categoryFilter = signal<RuleCategory>('all');
   protected readonly editingRuleId = signal<string | null>(null);
@@ -727,7 +708,7 @@ export class RulesViewComponent implements OnDestroy {
     this.keywordInput.set('');
     const defaultChannels = this.state.channels().slice(0, 2).map((c) => c.id);
     this.draft.set({ ...this.emptyDraft(), channelIds: defaultChannels });
-    this.dialogRef()?.nativeElement.showModal();
+    this.drawerOpen.set(true);
     void this.runDryRunPreview();
   }
 
@@ -747,15 +728,12 @@ export class RulesViewComponent implements OnDestroy {
       channelIds: [...rule.channelIds],
       isActive: rule.isActive,
     });
-    this.dialogRef()?.nativeElement.showModal();
+    this.drawerOpen.set(true);
     void this.runDryRunPreview();
   }
 
   protected closeDrawer(): void {
-    this.dialogRef()?.nativeElement.close();
-  }
-
-  protected onDrawerClosed(): void {
+    this.drawerOpen.set(false);
     this.formError.set(null);
   }
 
@@ -783,7 +761,8 @@ export class RulesViewComponent implements OnDestroy {
     );
   }
 
-  protected onMetricFieldChange(raw: string): void {
+  protected onMetricFieldChange(rawVal: string | string[]): void {
+    const raw = Array.isArray(rawVal) ? (rawVal[0] ?? 'none') : rawVal;
     const field = raw === 'magnitude' || raw === 'percentChange' ? raw : null;
     this.patchDraft(
       {
@@ -826,11 +805,11 @@ export class RulesViewComponent implements OnDestroy {
     );
   }
 
-  protected toggleChannelSelection(channelId: string): void {
+  protected setChannelSelected(channelId: string, selected: boolean): void {
     const existing = this.draft().channelIds;
-    const next = existing.includes(channelId)
-      ? existing.filter((id) => id !== channelId)
-      : [...existing, channelId];
+    const next = selected
+      ? Array.from(new Set([...existing, channelId]))
+      : existing.filter((id) => id !== channelId);
     this.patchDraft({ channelIds: next });
   }
 

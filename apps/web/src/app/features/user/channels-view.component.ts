@@ -1,11 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -17,7 +15,6 @@ import {
   lucideSend,
   lucideTrash2,
   lucideWebhook,
-  lucideX,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -29,10 +26,12 @@ import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardInputComponent } from '@/shared/components/input';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.component';
+import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
 
 @Component({
   selector: 'app-channels-view',
@@ -41,9 +40,11 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
     FormsModule,
     NgIcon,
     ZardButtonComponent,
+    ZardInputComponent,
     ZardSwitchComponent,
     ZardAlertComponent,
     AppBadgeComponent,
+    AppSlideOverComponent,
     SchemaChannelFormComponent,
     NotificationPreviewComponent,
   ],
@@ -56,7 +57,6 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
       lucideSend,
       lucideTrash2,
       lucideWebhook,
-      lucideX,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -214,41 +214,18 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
       </div>
     </div>
 
-    <!-- Slide-Over Drawer: Schema-Driven Channel Configurator -->
-    <dialog
-      #channelDialog
-      class="drawer-right drawer-sm"
-      aria-labelledby="channel-modal-title"
+    <!-- CDK-Compatible Slide-Over: Schema-Driven Channel Configurator -->
+    <app-slide-over
+      [open]="configDrawerOpen()"
+      size="sm"
+      [title]="(editingChannelId() ? 'Configure ' : 'Add ') + (activeDescriptor()?.displayName ?? 'Channel')"
+      [subtitle]="activeDescriptor()?.description ?? ''"
+      titleId="channel-modal-title"
+      (closed)="closeModal()"
     >
-      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-        <div class="flex items-center gap-2.5">
-          <div class="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-sky-500">
-            <ng-icon [name]="channelIcon(activeChannelType())" class="size-4" />
-          </div>
-          <div>
-            <h1 id="channel-modal-title" class="text-base font-semibold text-foreground">
-              {{ editingChannelId() ? 'Configure' : 'Add' }} {{ activeDescriptor()?.displayName }}
-            </h1>
-            <p class="text-xs text-muted-foreground">
-              {{ activeDescriptor()?.description }}
-            </p>
-          </div>
-        </div>
-        <button
-          z-button
-          type="button"
-          zType="ghost"
-          zSize="icon-sm"
-          aria-label="Close channel configurator"
-          (click)="closeModal()"
-        >
-          <ng-icon name="lucideX" />
-        </button>
-      </div>
-
       <form
         id="channel-config-form"
-        class="flex-1 space-y-5 overflow-y-auto px-6 py-5"
+        class="space-y-5"
         (ngSubmit)="saveChannel()"
       >
         @if (generalError()) {
@@ -260,15 +237,15 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
             Destination Name <span class="text-rose-500" aria-hidden="true">*</span>
           </label>
           <input
+            z-input
             id="channel-label"
             name="channelLabel"
             type="text"
             required
-            autofocus
             placeholder="e.g. #incident-response or Primary Work Email"
             [value]="channelLabel()"
             (input)="channelLabel.set($any($event.target).value)"
-            class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+            [attr.aria-invalid]="fieldErrors()['label'] ? 'true' : null"
           />
           @if (fieldErrors()['label']) {
             <p role="alert" class="text-xs font-medium text-rose-500">{{ fieldErrors()['label'] }}</p>
@@ -285,7 +262,7 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
         }
       </form>
 
-      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-card px-6 py-3.5">
+      <div drawer-footer class="flex w-full items-center justify-end gap-2">
         <button z-button type="button" zType="outline" zSize="sm" (click)="closeModal()">
           Cancel
         </button>
@@ -299,44 +276,18 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
           {{ editingChannelId() ? 'Save Changes' : 'Add Destination' }}
         </button>
       </div>
-    </dialog>
+    </app-slide-over>
 
-    <!-- Slide-Over Drawer: Test Delivery Preview -->
-    <dialog
-      #testPreviewDialog
-      class="drawer-right drawer-sm"
-      aria-labelledby="test-preview-title"
+    <!-- Slide-Over: Test Delivery Output -->
+    <app-slide-over
+      [open]="testDrawerOpen()"
+      size="sm"
+      title="Test Delivery Output"
+      [subtitle]="testSubtitle()"
+      titleId="test-preview-title"
+      (closed)="closeTestPreview()"
     >
-      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-        <div>
-          <h1 id="test-preview-title" class="text-base font-semibold text-foreground">
-            Test Delivery Output
-          </h1>
-          @if (lastTestResult(); as testRes) {
-            <p class="text-xs text-muted-foreground">
-              {{ testRes.channelLabel }} ·
-              <span
-                class="font-medium"
-                [class]="testRes.result.success ? 'text-emerald-500' : 'text-rose-500'"
-              >
-                {{ testRes.result.success ? 'Delivered (' + testRes.result.mode + ')' : 'Failed' }}
-              </span>
-            </p>
-          }
-        </div>
-        <button
-          z-button
-          type="button"
-          zType="ghost"
-          zSize="icon-sm"
-          aria-label="Close test preview"
-          (click)="closeTestPreview()"
-        >
-          <ng-icon name="lucideX" />
-        </button>
-      </div>
-
-      <div class="flex-1 space-y-4 overflow-y-auto p-6">
+      <div class="space-y-4">
         @if (lastTestResult(); as testRes) {
           @if (!testRes.result.success && testRes.result.error) {
             <z-alert
@@ -349,20 +300,20 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
         }
       </div>
 
-      <div class="flex shrink-0 justify-end border-t border-border bg-card px-6 py-3.5">
+      <div drawer-footer class="flex w-full justify-end">
         <button z-button type="button" zType="outline" zSize="sm" (click)="closeTestPreview()">
           Done
         </button>
       </div>
-    </dialog>
+    </app-slide-over>
   `,
 })
 export class ChannelsViewComponent {
   protected readonly state = inject(AppStateService);
   private readonly api = inject(AlertApiService);
-  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('channelDialog');
-  private readonly testPreviewRef = viewChild<ElementRef<HTMLDialogElement>>('testPreviewDialog');
 
+  protected readonly configDrawerOpen = signal(false);
+  protected readonly testDrawerOpen = signal(false);
   protected readonly editingChannelId = signal<string | null>(null);
   protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly activeChannelType = signal<string>('email');
@@ -380,6 +331,12 @@ export class ChannelsViewComponent {
   protected readonly activeDescriptor = computed(() =>
     this.state.channelTypes().find((c) => c.type === this.activeChannelType()),
   );
+
+  protected readonly testSubtitle = computed(() => {
+    const res = this.lastTestResult();
+    if (!res) return '';
+    return `${res.channelLabel} · ${res.result.success ? 'Delivered (' + res.result.mode + ')' : 'Failed'}`;
+  });
 
   protected channelIcon(type: string): string {
     switch (type) {
@@ -413,7 +370,7 @@ export class ChannelsViewComponent {
     this.channelConfig.set(defaults);
     this.fieldErrors.set({});
     this.generalError.set(null);
-    this.dialogRef()?.nativeElement.showModal();
+    this.configDrawerOpen.set(true);
   }
 
   protected openEditChannel(channel: UserChannel): void {
@@ -423,15 +380,15 @@ export class ChannelsViewComponent {
     this.channelConfig.set({ ...channel.config });
     this.fieldErrors.set({});
     this.generalError.set(null);
-    this.dialogRef()?.nativeElement.showModal();
+    this.configDrawerOpen.set(true);
   }
 
   protected closeModal(): void {
-    this.dialogRef()?.nativeElement.close();
+    this.configDrawerOpen.set(false);
   }
 
   protected closeTestPreview(): void {
-    this.testPreviewRef()?.nativeElement.close();
+    this.testDrawerOpen.set(false);
   }
 
   protected async saveChannel(): Promise<void> {
@@ -499,7 +456,7 @@ export class ChannelsViewComponent {
     try {
       const result = await firstValueFrom(this.api.testChannel(ch.id));
       this.lastTestResult.set({ channelLabel: ch.label, result });
-      this.testPreviewRef()?.nativeElement.showModal();
+      this.testDrawerOpen.set(true);
       this.state.notify(
         result.success ? 'success' : 'error',
         result.success
