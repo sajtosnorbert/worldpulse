@@ -18,7 +18,6 @@ import {
   lucidePlus,
   lucideRefreshCw,
   lucideSearch,
-  lucideTrash2,
   lucideWebhook,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
@@ -43,11 +42,16 @@ import { ZardInputGroupImports } from '@/shared/components/input-group';
 import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
+import { AppConfirmDeleteComponent } from '@/shared/ui/confirm-delete.component';
+import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
+import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 import {
+  CATEGORY_FILTER_OPTIONS,
+  extractSingleSelectValue,
   formatCategoryLabel,
+  getChannelIcon,
   severityAccentBarClass,
-  SeverityBadgeComponent,
-} from '@/shared/ui/severity-badge.component';
+} from '@/shared/ui/ui-helpers';
 
 @Component({
   selector: 'app-rules-view',
@@ -66,6 +70,8 @@ import {
     ZardAlertComponent,
     ZardEmptyComponent,
     AppBadgeComponent,
+    AppConfirmDeleteComponent,
+    AppSegmentedControlComponent,
     SeverityBadgeComponent,
   ],
   viewProviders: [
@@ -78,7 +84,6 @@ import {
       lucidePlus,
       lucideRefreshCw,
       lucideSearch,
-      lucideTrash2,
       lucideWebhook,
     }),
   ],
@@ -127,26 +132,12 @@ import {
           </z-input-group>
         </div>
 
-        <div
-          class="inline-flex flex-wrap items-center rounded-md border border-border bg-card p-0.5"
-          role="group"
-          aria-label="Filter by category"
-        >
-          @for (cat of categoryFilterOptions; track cat.value) {
-            <button
-              type="button"
-              (click)="categoryFilter.set(cat.value)"
-              class="rounded px-2.5 py-1 text-xs font-medium transition-colors"
-              [class]="
-                categoryFilter() === cat.value
-                  ? 'bg-secondary text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-            >
-              {{ cat.shortLabel }}
-            </button>
-          }
-        </div>
+        <app-segmented-control
+          [options]="categoryFilterOptions"
+          [value]="categoryFilter()"
+          ariaLabel="Filter by category"
+          (valueChange)="categoryFilter.set($event)"
+        />
       </search>
 
       <!-- Structured Hairline List -->
@@ -262,40 +253,10 @@ import {
                     <ng-icon name="lucidePencil" class="size-3.5" />
                   </button>
 
-                  @if (confirmDeleteId() === rule.id) {
-                    <div class="flex items-center gap-1">
-                      <button
-                        z-button
-                        type="button"
-                        zType="ghost"
-                        zSize="xs"
-                        (click)="confirmDeleteId.set(null)"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        z-button
-                        type="button"
-                        zType="destructive"
-                        zSize="xs"
-                        (click)="deleteRule(rule)"
-                      >
-                        Confirm
-                      </button>
-                    </div>
-                  } @else {
-                    <button
-                      z-button
-                      type="button"
-                      zType="ghost"
-                      zSize="icon-sm"
-                      [attr.aria-label]="'Delete ' + rule.name"
-                      (click)="confirmDeleteId.set(rule.id)"
-                      class="text-muted-foreground hover:text-rose-500"
-                    >
-                      <ng-icon name="lucideTrash2" class="size-3.5" />
-                    </button>
-                  }
+                  <app-confirm-delete
+                    [ariaLabel]="'Delete ' + rule.name"
+                    (confirmed)="deleteRule(rule)"
+                  />
                 </div>
               </div>
             </div>
@@ -638,7 +599,6 @@ export class RulesViewComponent implements OnDestroy {
   protected readonly searchQuery = signal('');
   protected readonly categoryFilter = signal<RuleCategory>('all');
   protected readonly editingRuleId = signal<string | null>(null);
-  protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly keywordInput = signal('');
@@ -646,18 +606,7 @@ export class RulesViewComponent implements OnDestroy {
   protected readonly previewResult = signal<RulePreviewResponse | null>(null);
 
   protected readonly draft = signal<Required<CreateAlertRuleDto>>(this.emptyDraft());
-
-  protected readonly categoryFilterOptions: Array<{
-    value: RuleCategory;
-    label: string;
-    shortLabel: string;
-  }> = [
-    { value: 'all', label: 'All Categories', shortLabel: 'All' },
-    { value: 'natural_disaster', label: 'Natural Disasters', shortLabel: 'Disasters' },
-    { value: 'market_movement', label: 'Market Movements', shortLabel: 'Markets' },
-    { value: 'breaking_news', label: 'Breaking News', shortLabel: 'News' },
-  ];
-
+  protected readonly categoryFilterOptions = CATEGORY_FILTER_OPTIONS;
   protected readonly severityOptions: readonly EventSeverity[] = EVENT_SEVERITIES;
 
   protected readonly filteredRules = computed(() => {
@@ -682,19 +631,9 @@ export class RulesViewComponent implements OnDestroy {
     if (this.previewTimer) clearTimeout(this.previewTimer);
   }
 
-  protected formatCat(cat: RuleCategory): string {
-    return formatCategoryLabel(cat);
-  }
-
-  protected accentBar(severity: EventSeverity): string {
-    return severityAccentBarClass(severity);
-  }
-
-  protected channelIcon(type: string): string {
-    if (type === 'email') return 'lucideMail';
-    if (type === 'slack') return 'lucideHash';
-    return 'lucideWebhook';
-  }
+  protected readonly formatCat = formatCategoryLabel;
+  protected readonly accentBar = severityAccentBarClass;
+  protected readonly channelIcon = getChannelIcon;
 
   protected resolveRuleChannels(rule: AlertRule) {
     const map = new Map(this.state.channels().map((c) => [c.id, c]));
@@ -769,7 +708,7 @@ export class RulesViewComponent implements OnDestroy {
   }
 
   protected onMetricFieldChange(rawVal: string | string[]): void {
-    const raw = Array.isArray(rawVal) ? (rawVal[0] ?? 'none') : rawVal;
+    const raw = extractSingleSelectValue(rawVal, 'none');
     const field = raw === 'magnitude' || raw === 'percentChange' ? raw : null;
     this.patchDraft(
       {
@@ -893,7 +832,6 @@ export class RulesViewComponent implements OnDestroy {
   protected async deleteRule(rule: AlertRule): Promise<void> {
     try {
       await firstValueFrom(this.api.deleteRule(rule.id));
-      this.confirmDeleteId.set(null);
       await this.state.refreshAll();
       this.state.notify('info', `Deleted rule "${rule.name}".`);
     } catch {

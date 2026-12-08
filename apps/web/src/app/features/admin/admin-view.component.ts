@@ -37,6 +37,7 @@ import { ZardTextareaComponent } from '@/shared/components/textarea';
 import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
+import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
 
 @Component({
   selector: 'app-admin-view',
@@ -551,16 +552,14 @@ export class AdminViewComponent {
     return `${item.channelType} · ${item.status} · attempt #${item.attemptCount}`;
   });
 
-  protected asSingle(val: string | string[]): string {
-    return Array.isArray(val) ? (val[0] ?? '') : val;
-  }
+  protected readonly asSingle = extractSingleSelectValue;
 
   protected onCustomCategoryChange(val: string | string[]): void {
-    this.patchCustom({ category: this.asSingle(val) as EventCategory });
+    this.patchCustom({ category: extractSingleSelectValue<EventCategory>(val) });
   }
 
   protected onCustomSeverityChange(val: string | string[]): void {
-    this.patchCustom({ severity: this.asSingle(val) as EventSeverity });
+    this.patchCustom({ severity: extractSingleSelectValue<EventSeverity>(val) });
   }
 
   protected patchCustom(partial: Partial<{
@@ -683,9 +682,5 @@ export class AdminViewComponent {
   protected openPayloadPreview(row: DeliveryRecord): void {
     this.inspectedDelivery.set(row);
     this.previewDrawerOpen.set(true);
-  }
-
-  protected closePreview(): void {
-    this.previewDrawerOpen.set(false);
   }
 }

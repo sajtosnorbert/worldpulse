@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { EventCategory, EventSeverity } from '@world-alert/shared';
+import type { EventSeverity } from '@world-alert/shared';
 import { AppBadgeComponent, type BadgeTone } from './app-badge.component';
 
 @Component({
@@ -29,30 +29,4 @@ export class SeverityBadgeComponent {
         return 'neutral';
     }
   });
-}
-
-export function severityAccentBarClass(severity: EventSeverity): string {
-  switch (severity) {
-    case 'critical':
-      return 'bg-rose-500';
-    case 'high':
-      return 'bg-amber-500';
-    case 'medium':
-      return 'bg-sky-500';
-    default:
-      return 'bg-slate-400/70';
-  }
-}
-
-export function formatCategoryLabel(category: EventCategory | 'all'): string {
-  switch (category) {
-    case 'natural_disaster':
-      return 'Natural Disasters';
-    case 'market_movement':
-      return 'Market Movements';
-    case 'breaking_news':
-      return 'Breaking News';
-    default:
-      return 'All Categories';
-  }
 }

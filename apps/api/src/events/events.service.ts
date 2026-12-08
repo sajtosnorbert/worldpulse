@@ -2,45 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   DeliveryRecord,
-  EventCategory,
-  EventSeverity,
   PollUsgsResponse,
   SimulateEventDto,
   SimulateEventResponse,
   SourceRunRecord,
   WorldEvent,
 } from '@world-alert/shared';
+import {
+  mapSourceRunRow,
+  mapWorldEventRow,
+  SourceRunRow,
+  WorldEventRow,
+} from '../database/row-mappers';
 import { SqliteService } from '../database/sqlite.service';
 import { DeliveriesService } from '../deliveries/deliveries.service';
 import { NormalizedIncomingEvent, UsgsSourceService } from './usgs-source.service';
-
-interface WorldEventRow {
-  id: string;
-  source: string;
-  external_id: string;
-  category: EventCategory;
-  severity: EventSeverity;
-  title: string;
-  summary: string;
-  region: string;
-  url: string | null;
-  metrics_json: string;
-  tags_json: string;
-  occurred_at: string;
-  ingested_at: string;
-}
-
-interface SourceRunRow {
-  id: string;
-  source_name: string;
-  status: 'success' | 'failed';
-  fetched_count: number;
-  inserted_count: number;
-  matched_deliveries: number;
-  error_message: string | null;
-  started_at: string;
-  finished_at: string;
-}
 
 @Injectable()
 export class EventsService {
@@ -71,7 +47,7 @@ export class EventsService {
       .prepare(`SELECT * FROM world_events ${where} ORDER BY occurred_at DESC LIMIT ?`)
       .all(...params) as unknown as WorldEventRow[];
 
-    return rows.map((row) => this.mapRow(row));
+    return rows.map(mapWorldEventRow);
   }
 
   async ingestEvent(
@@ -82,7 +58,7 @@ export class EventsService {
       .get(incoming.source, incoming.externalId) as unknown as WorldEventRow | undefined;
 
     if (existing) {
-      return { inserted: false, event: this.mapRow(existing), deliveries: [] };
+      return { inserted: false, event: mapWorldEventRow(existing), deliveries: [] };
     }
 
     const id = randomUUID();
@@ -207,17 +183,7 @@ export class EventsService {
       .prepare('SELECT * FROM source_runs ORDER BY started_at DESC LIMIT ?')
       .all(limit) as unknown as SourceRunRow[];
 
-    return rows.map((row) => ({
-      id: row.id,
-      sourceName: row.source_name,
-      status: row.status,
-      fetchedCount: row.fetched_count,
-      insertedCount: row.inserted_count,
-      matchedDeliveries: row.matched_deliveries,
-      errorMessage: row.error_message,
-      startedAt: row.started_at,
-      finishedAt: row.finished_at,
-    }));
+    return rows.map(mapSourceRunRow);
   }
 
   private getSourceRun(id: string): SourceRunRecord {
@@ -225,17 +191,7 @@ export class EventsService {
       .prepare('SELECT * FROM source_runs WHERE id = ?')
       .get(id) as unknown as SourceRunRow;
 
-    return {
-      id: row.id,
-      sourceName: row.source_name,
-      status: row.status,
-      fetchedCount: row.fetched_count,
-      insertedCount: row.inserted_count,
-      matchedDeliveries: row.matched_deliveries,
-      errorMessage: row.error_message,
-      startedAt: row.started_at,
-      finishedAt: row.finished_at,
-    };
+    return mapSourceRunRow(row);
   }
 
   private recordSourceRun(run: SourceRunRecord): void {
@@ -257,23 +213,5 @@ export class EventsService {
         run.startedAt,
         run.finishedAt,
       );
-  }
-
-  private mapRow(row: WorldEventRow): WorldEvent {
-    return {
-      id: row.id,
-      source: row.source,
-      externalId: row.external_id,
-      category: row.category,
-      severity: row.severity,
-      title: row.title,
-      summary: row.summary,
-      region: row.region,
-      url: row.url,
-      metrics: JSON.parse(row.metrics_json),
-      tags: JSON.parse(row.tags_json),
-      occurredAt: row.occurred_at,
-      ingestedAt: row.ingested_at,
-    };
   }
 }

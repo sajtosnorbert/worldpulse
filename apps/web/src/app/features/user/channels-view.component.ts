@@ -11,9 +11,7 @@ import {
   lucideHash,
   lucideMail,
   lucidePencil,
-  lucidePlus,
   lucideSend,
-  lucideTrash2,
   lucideWebhook,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
@@ -30,8 +28,10 @@ import { ZardDialogImports } from '@/shared/components/dialog';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
+import { AppConfirmDeleteComponent } from '@/shared/ui/confirm-delete.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.component';
+import { getChannelIcon } from '@/shared/ui/ui-helpers';
 
 @Component({
   selector: 'app-channels-view',
@@ -45,6 +45,7 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
     ZardSwitchComponent,
     ZardAlertComponent,
     AppBadgeComponent,
+    AppConfirmDeleteComponent,
     SchemaChannelFormComponent,
     NotificationPreviewComponent,
   ],
@@ -53,9 +54,7 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
       lucideHash,
       lucideMail,
       lucidePencil,
-      lucidePlus,
       lucideSend,
-      lucideTrash2,
       lucideWebhook,
     }),
   ],
@@ -175,38 +174,10 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
                   <span class="sr-only">Toggle {{ ch.label }}</span>
                 </z-switch>
 
-                @if (confirmDeleteId() === ch.id) {
-                  <button
-                    z-button
-                    type="button"
-                    zType="ghost"
-                    zSize="xs"
-                    (click)="confirmDeleteId.set(null)"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    z-button
-                    type="button"
-                    zType="destructive"
-                    zSize="xs"
-                    (click)="deleteChannel(ch)"
-                  >
-                    Confirm
-                  </button>
-                } @else {
-                  <button
-                    z-button
-                    type="button"
-                    zType="ghost"
-                    zSize="icon-sm"
-                    [attr.aria-label]="'Delete ' + ch.label"
-                    (click)="confirmDeleteId.set(ch.id)"
-                    class="text-muted-foreground hover:text-rose-500"
-                  >
-                    <ng-icon name="lucideTrash2" class="size-3.5" />
-                  </button>
-                }
+                <app-confirm-delete
+                  [ariaLabel]="'Delete ' + ch.label"
+                  (confirmed)="deleteChannel(ch)"
+                />
               </div>
             </div>
           }
@@ -321,7 +292,6 @@ export class ChannelsViewComponent {
   protected readonly configDrawerOpen = signal(false);
   protected readonly testDrawerOpen = signal(false);
   protected readonly editingChannelId = signal<string | null>(null);
-  protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly activeChannelType = signal<string>('email');
   protected readonly channelLabel = signal('');
   protected readonly channelConfig = signal<Record<string, unknown>>({});
@@ -344,16 +314,7 @@ export class ChannelsViewComponent {
     return `${res.channelLabel} · ${res.result.success ? 'Delivered (' + res.result.mode + ')' : 'Failed'}`;
   });
 
-  protected channelIcon(type: string): string {
-    switch (type) {
-      case 'email':
-        return 'lucideMail';
-      case 'slack':
-        return 'lucideHash';
-      default:
-        return 'lucideWebhook';
-    }
-  }
+  protected readonly channelIcon = getChannelIcon;
 
   protected summarizeDestination(ch: UserChannel): string {
     if (ch.channelType === 'email') return String(ch.config['recipientEmail'] ?? '');
@@ -391,10 +352,6 @@ export class ChannelsViewComponent {
 
   protected closeModal(): void {
     this.configDrawerOpen.set(false);
-  }
-
-  protected closeTestPreview(): void {
-    this.testDrawerOpen.set(false);
   }
 
   protected async saveChannel(): Promise<void> {
@@ -449,7 +406,6 @@ export class ChannelsViewComponent {
   protected async deleteChannel(ch: UserChannel): Promise<void> {
     try {
       await firstValueFrom(this.api.deleteChannel(ch.id));
-      this.confirmDeleteId.set(null);
       await this.state.refreshAll();
       this.state.notify('info', `Deleted "${ch.label}".`);
     } catch {

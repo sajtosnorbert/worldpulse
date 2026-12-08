@@ -9,6 +9,7 @@ import {
 } from '@world-alert/shared';
 import { validateSafeWebhookUrl } from '../../common/utils/url-safety.util';
 import { NotificationChannelAdapter } from '../channel-adapter.interface';
+import { validateDeliveryMode } from './adapter-validation.util';
 
 /**
  * 3rd built-in channel proving that new channels plug into both the backend
@@ -67,10 +68,7 @@ export class WebhookChannelAdapter implements NotificationChannelAdapter {
       errors.endpointUrl = urlCheck.error || 'Invalid HTTPS webhook URL.';
     }
 
-    const mode = config.deliveryMode ?? 'sandbox';
-    if (mode !== 'sandbox' && mode !== 'live') {
-      errors.deliveryMode = 'Delivery mode must be "sandbox" or "live".';
-    }
+    validateDeliveryMode(config, errors);
 
     return { valid: Object.keys(errors).length === 0, errors };
   }

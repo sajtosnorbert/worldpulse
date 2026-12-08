@@ -1,18 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import type { EventCategory, EventSeverity } from '@world-alert/shared';
+import type { RuleCategory } from '@world-alert/shared';
 import { AppStateService } from '@/core/services/app-state.service';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
+import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
+import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 import {
+  CATEGORY_FILTER_OPTIONS,
   formatCategoryLabel,
   severityAccentBarClass,
-  SeverityBadgeComponent,
-} from '@/shared/ui/severity-badge.component';
+} from '@/shared/ui/ui-helpers';
 
 @Component({
   selector: 'app-events-feed',
   standalone: true,
-  imports: [DatePipe, AppBadgeComponent, SeverityBadgeComponent],
+  imports: [DatePipe, AppBadgeComponent, AppSegmentedControlComponent, SeverityBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
@@ -24,26 +26,12 @@ import {
           </p>
         </div>
 
-        <div
-          class="inline-flex flex-wrap items-center rounded-md border border-border bg-card p-0.5"
-          role="group"
-          aria-label="Filter world events by category"
-        >
-          @for (cat of categories; track cat.value) {
-            <button
-              type="button"
-              (click)="categoryFilter.set(cat.value)"
-              class="rounded px-2.5 py-1 text-xs font-medium transition-colors"
-              [class]="
-                categoryFilter() === cat.value
-                  ? 'bg-secondary text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-            >
-              {{ cat.label }}
-            </button>
-          }
-        </div>
+        <app-segmented-control
+          [options]="categories"
+          [value]="categoryFilter()"
+          ariaLabel="Filter world events by category"
+          (valueChange)="categoryFilter.set($event)"
+        />
       </div>
 
       <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
@@ -119,25 +107,14 @@ import {
 })
 export class EventsFeedComponent {
   protected readonly state = inject(AppStateService);
-  protected readonly categoryFilter = signal<'all' | EventCategory>('all');
-
-  protected readonly categories: Array<{ value: 'all' | EventCategory; label: string }> = [
-    { value: 'all', label: 'All' },
-    { value: 'natural_disaster', label: 'Disasters' },
-    { value: 'market_movement', label: 'Markets' },
-    { value: 'breaking_news', label: 'News' },
-  ];
+  protected readonly categoryFilter = signal<RuleCategory>('all');
+  protected readonly categories = CATEGORY_FILTER_OPTIONS;
 
   protected readonly filteredEvents = computed(() => {
     const f = this.categoryFilter();
     return this.state.events().filter((e) => (f === 'all' ? true : e.category === f));
   });
 
-  protected formatCat(cat: EventCategory): string {
-    return formatCategoryLabel(cat);
-  }
-
-  protected accentBar(sev: EventSeverity): string {
-    return severityAccentBarClass(sev);
-  }
+  protected readonly formatCat = formatCategoryLabel;
+  protected readonly accentBar = severityAccentBarClass;
 }

@@ -14,6 +14,7 @@ import {
   UpdateAlertRuleDto,
   WorldEvent,
 } from '@world-alert/shared';
+import { mapWorldEventRow, WorldEventRow } from '../database/row-mappers';
 import { DEFAULT_DEMO_USER_ID, SqliteService } from '../database/sqlite.service';
 import { RuleMatcherService } from './rule-matcher.service';
 
@@ -31,22 +32,6 @@ interface AlertRuleRow {
   is_active: number;
   created_at: string;
   updated_at: string;
-}
-
-interface WorldEventRow {
-  id: string;
-  source: string;
-  external_id: string;
-  category: WorldEvent['category'];
-  severity: EventSeverity;
-  title: string;
-  summary: string;
-  region: string;
-  url: string | null;
-  metrics_json: string;
-  tags_json: string;
-  occurred_at: string;
-  ingested_at: string;
 }
 
 @Injectable()
@@ -88,9 +73,7 @@ export class RulesService {
 
     const id = randomUUID();
     const now = new Date().toISOString();
-    const keywords = this.normalizeKeywords(dto.keywords ?? []);
-    const cooldownMinutes = Math.max(0, Math.min(1440, Math.round(dto.cooldownMinutes ?? 15)));
-    const isActive = dto.isActive !== false ? 1 : 0;
+    const p = this.prepareRuleParams(dto);
 
     this.sqlite.connection
       .prepare(
@@ -103,15 +86,15 @@ export class RulesService {
       .run(
         id,
         userId,
-        dto.name.trim(),
-        dto.category,
-        dto.minSeverity,
-        JSON.stringify(keywords),
-        dto.metricField ?? null,
-        dto.metricField ? (dto.metricMinValue ?? null) : null,
-        cooldownMinutes,
-        JSON.stringify(Array.from(new Set(dto.channelIds ?? []))),
-        isActive,
+        p.name,
+        p.category,
+        p.minSeverity,
+        p.keywordsJson,
+        p.metricField,
+        p.metricMinValue,
+        p.cooldownMinutes,
+        p.channelIdsJson,
+        p.isActive,
         now,
         now,
       );
@@ -122,24 +105,22 @@ export class RulesService {
   updateRule(id: string, dto: UpdateAlertRuleDto): AlertRule {
     const existing = this.getRuleById(id);
     const merged: CreateAlertRuleDto = {
-      name: dto.name !== undefined ? dto.name : existing.name,
-      category: dto.category !== undefined ? dto.category : existing.category,
-      minSeverity: dto.minSeverity !== undefined ? dto.minSeverity : existing.minSeverity,
-      keywords: dto.keywords !== undefined ? dto.keywords : existing.keywords,
+      name: dto.name ?? existing.name,
+      category: dto.category ?? existing.category,
+      minSeverity: dto.minSeverity ?? existing.minSeverity,
+      keywords: dto.keywords ?? existing.keywords,
       metricField: dto.metricField !== undefined ? dto.metricField : existing.metricField,
       metricMinValue:
         dto.metricMinValue !== undefined ? dto.metricMinValue : existing.metricMinValue,
-      cooldownMinutes:
-        dto.cooldownMinutes !== undefined ? dto.cooldownMinutes : existing.cooldownMinutes,
-      channelIds: dto.channelIds !== undefined ? dto.channelIds : existing.channelIds,
-      isActive: dto.isActive !== undefined ? dto.isActive : existing.isActive,
+      cooldownMinutes: dto.cooldownMinutes ?? existing.cooldownMinutes,
+      channelIds: dto.channelIds ?? existing.channelIds,
+      isActive: dto.isActive ?? existing.isActive,
     };
 
     this.validateRulePayload(merged);
 
     const now = new Date().toISOString();
-    const keywords = this.normalizeKeywords(merged.keywords ?? []);
-    const cooldownMinutes = Math.max(0, Math.min(1440, Math.round(merged.cooldownMinutes ?? 15)));
+    const p = this.prepareRuleParams(merged);
 
     this.sqlite.connection
       .prepare(
@@ -150,15 +131,15 @@ export class RulesService {
          WHERE id = ?`,
       )
       .run(
-        merged.name.trim(),
-        merged.category,
-        merged.minSeverity,
-        JSON.stringify(keywords),
-        merged.metricField ?? null,
-        merged.metricField ? (merged.metricMinValue ?? null) : null,
-        cooldownMinutes,
-        JSON.stringify(Array.from(new Set(merged.channelIds ?? []))),
-        merged.isActive !== false ? 1 : 0,
+        p.name,
+        p.category,
+        p.minSeverity,
+        p.keywordsJson,
+        p.metricField,
+        p.metricMinValue,
+        p.cooldownMinutes,
+        p.channelIdsJson,
+        p.isActive,
         now,
         id,
       );
@@ -184,21 +165,7 @@ export class RulesService {
       .prepare('SELECT * FROM world_events ORDER BY occurred_at DESC LIMIT 50')
       .all() as unknown as WorldEventRow[];
 
-    const events: WorldEvent[] = rows.map((row) => ({
-      id: row.id,
-      source: row.source,
-      externalId: row.external_id,
-      category: row.category,
-      severity: row.severity,
-      title: row.title,
-      summary: row.summary,
-      region: row.region,
-      url: row.url,
-      metrics: JSON.parse(row.metrics_json),
-      tags: JSON.parse(row.tags_json),
-      occurredAt: row.occurred_at,
-      ingestedAt: row.ingested_at,
-    }));
+    const events: WorldEvent[] = rows.map(mapWorldEventRow);
 
     const matches = events
       .map((event) => {
@@ -258,6 +225,20 @@ export class RulesService {
     if (Object.keys(errors).length > 0) {
       throw new BadRequestException({ message: 'Rule validation failed.', errors });
     }
+  }
+
+  private prepareRuleParams(dto: CreateAlertRuleDto) {
+    return {
+      name: dto.name.trim(),
+      category: dto.category,
+      minSeverity: dto.minSeverity,
+      keywordsJson: JSON.stringify(this.normalizeKeywords(dto.keywords ?? [])),
+      metricField: dto.metricField ?? null,
+      metricMinValue: dto.metricField ? (dto.metricMinValue ?? null) : null,
+      cooldownMinutes: Math.max(0, Math.min(1440, Math.round(dto.cooldownMinutes ?? 15))),
+      channelIdsJson: JSON.stringify(Array.from(new Set(dto.channelIds ?? []))),
+      isActive: dto.isActive !== false ? 1 : 0,
+    };
   }
 
   private normalizeKeywords(keywords: string[]): string[] {

@@ -160,6 +160,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Installed `dialog` via `zard-cli` and verified its declarative `<z-dialog [(zVisible)]>` + CDK Overlay architecture (which natively stacks `<z-select>` overlays above open dialogs and provides FocusTrap + focus restoration + `[z-dialog-close]`).
   - Migrated all 4 dialogs (Alert Rule Builder, Channel Configurator, Test Delivery Output, Admin Delivery Payload Inspector) to `<z-dialog>` with responsive `sm:max-w-*` widths and sticky header/footer scrolling, and removed the obsolete `slide-over.component.ts`.
 
+---
+
+## Prompt #012 — Complete Code Review: Deduplication, Reusability & Simplification
+- **Timestamp:** 2026-12-08 11:28 (+01:00)
+- **Phase:** Post-M5 Full-Stack Code Review
+- **Prompt (verbatim):**
+  > run a complete code review on the codebase, check for duplacated codes, reusability, simplifying
+- **Intent:** Perform a systematic line-by-line review of both backend and frontend to eliminate code duplication, remove dead code/components, fix abstraction leaks, and extract reusable primitives.
+- **AI Output Summary:**
+  - **Backend (`apps/api`):** Extracted `database/row-mappers.ts` (removed 3 duplicated `WorldEventRow` mappers + 2 `SourceRunRow` mappers), extracted `DELIVERY_JOIN_SELECT` and `recordSuppressedDelivery()` in `DeliveriesService`, extracted `prepareRuleParams()` in `RulesService`, extracted `validateDeliveryMode()` across all 3 channel adapters, extracted `assertValidConfig()` in `ChannelsService`, and replaced a hardcoded `slack`/`webhook` format ternary in `sendTestNotification()` with `adapter.renderPreview(...)`.
+  - **Frontend (`apps/web`):** Removed unused `shared/components/card/`, extracted `ui-helpers.ts` (`getChannelIcon`, `extractSingleSelectValue`, `CATEGORY_FILTER_OPTIONS`, `formatCategoryLabel`, `severityAccentBarClass`), created reusable `AppSegmentedControlComponent` (used in 3 views) and `AppConfirmDeleteComponent` (used in 2 views), simplified `AlertApiService` with `buildFilterParams()`, and removed dead close handlers.
+
+
 
 
 

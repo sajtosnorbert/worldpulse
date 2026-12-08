@@ -29,6 +29,7 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-019** | Post-M5 | Visual / Component Audit | Human spotted vertical misalignment between `CRITICAL` and `SENT` badges in Inbox | **Standardized reusable badges:** `<app-severity-badge>` had default `display: inline` host while `SENT` was an ad-hoc `<span>`. Built `<app-badge>` (wrapping Zard `ZardBadgeComponent` with fixed `h-5` + `inline-flex items-center` host) and `<app-delivery-status-badge>`, replaced all ad-hoc badges across 5 views, and added Karma regression test. |
 | **CV-020** | Post-M5 | Component Library Audit | Migrated raw inputs/selects/checkboxes/tables to Zard UI (`z-select`, `z-input`, `z-checkbox`, `z-textarea`, `z-table`) | **Caught 3 CDK/Zard traps via source inspection:** (1) `z-select` CDK Overlay renders behind `<dialog>.showModal()` top layer → replaced with CDK-compatible `AppSlideOverComponent` (`z-50` under `.cdk-overlay-container` `z-1000`); (2) imported missing `@angular/cdk/overlay-prebuilt.css`; (3) `z-select` rejects empty string `''` → mapped Metric Filter `"None"` to `'none'` sentinel. |
 | **CV-021** | Post-M5 | Component Standardization | Human directed replacing custom slide-over wrapper with Zard UI's `dialog` | **Adopted `z-dialog`:** Installed `zard-cli` `dialog`, replaced custom `slide-over.component.ts` across all 4 modal flows (Rule Builder, Channel Configurator, Test Delivery Output, Admin Payload Inspector) using declarative `<z-dialog [(zVisible)]>` with CDK FocusTrap and native CDK stacking compatibility with `<z-select>`. |
+| **CV-022** | Post-M5 | Full-Stack Code Review | Audited entire backend & frontend for duplication, dead code, and abstraction leaks | **Simplified both apps:** Consolidated 3 duplicated SQL row mappers, removed hardcoded `slack`/`webhook` ternary in `ChannelsService.sendTestNotification`, extracted adapter validation & suppressed-delivery helpers, deleted unused `shared/components/card/`, and introduced reusable `AppSegmentedControlComponent`, `AppConfirmDeleteComponent`, `ui-helpers.ts`, and `AlertApiService.buildFilterParams()`. |
 
 ---
 
@@ -171,6 +172,20 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   2. `@angular/cdk/overlay-prebuilt.css` was not yet imported in `apps/web/src/styles.css`, which is required for CDK overlay fixed positioning and backdrop stacking.
   3. `ZardSelectComponent.selectItem()` explicitly rejects `value === ''`, which would break the `"None"` option in the Rule Builder's optional Metric Filter.
 - **Action Taken:** Imported `@angular/cdk/overlay-prebuilt.css`, built reusable `AppSlideOverComponent` (`z-40`/`z-50` with `Escape` check for active `.cdk-overlay-pane`s so `z-select` closes before the drawer), used `'none'` sentinel for the optional Metric Filter, and migrated all views to Zard `select`, `input`, `input-group`, `textarea`, `checkbox`, and `table`.
+
+### CV-022 — Full-Stack Code Review: Removing Duplication, Dead Code & Abstraction Leaks
+- **Phase:** Post-M5 Code Quality Pass
+- **Backend Findings Fixed:**
+  1. `WorldEventRow` and its JSON-parsing mapper were duplicated across `RulesService`, `DeliveriesService`, and `EventsService`; `SourceRunRow` mapping was duplicated twice inside `EventsService`. Extracted to `apps/api/src/database/row-mappers.ts`.
+  2. `DeliveriesService` repeated the 12-line joined `SELECT` query and 17-line suppressed-delivery insertion block. Extracted `DELIVERY_JOIN_SELECT` and `recordSuppressedDelivery()`.
+  3. `ChannelsService.sendTestNotification()` contained a hardcoded `channelType === 'slack' ? ... : channelType === 'webhook' ? ...` ternary when globally disabled (violating our pluggable adapter abstraction). Replaced with `adapter.renderPreview(...)` and extracted `assertValidConfig()` + shared `validateDeliveryMode()`.
+  4. `RulesService` duplicated parameter normalization between `createRule()` and `updateRule()`. Extracted `prepareRuleParams()`.
+- **Frontend Findings Fixed:**
+  1. Removed dead/unused `shared/components/card/` directory (left over after the hairline-list redesign).
+  2. Extracted reusable `AppSegmentedControlComponent` (replacing 3 duplicated filter bars) and `AppConfirmDeleteComponent` (replacing duplicated 2-step delete state/markup across Rules and Channels).
+  3. Consolidated `getChannelIcon`, `extractSingleSelectValue`, `CATEGORY_FILTER_OPTIONS`, `formatCategoryLabel`, and `severityAccentBarClass` into `shared/ui/ui-helpers.ts`.
+  4. Simplified `AlertApiService` with `buildFilterParams()` and removed unused modal close handlers superseded by `[z-dialog-close]`.
+
 
 
 

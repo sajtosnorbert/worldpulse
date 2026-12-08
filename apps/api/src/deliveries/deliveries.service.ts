@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { NotificationChannelAdapter } from '../channels/channel-adapter.interface';
 import { ChannelRegistryService } from '../channels/channel-registry.service';
 import { ChannelsService } from '../channels/channels.service';
 import {
@@ -9,11 +10,26 @@ import {
   EventCategory,
   EventSeverity,
   RenderedNotification,
+  UserChannel,
   WorldEvent,
 } from '@world-alert/shared';
+import { mapWorldEventRow, WorldEventRow } from '../database/row-mappers';
 import { DEFAULT_DEMO_USER_ID, SqliteService } from '../database/sqlite.service';
 import { RuleMatcherService } from '../rules/rule-matcher.service';
 import { RulesService } from '../rules/rules.service';
+
+const DELIVERY_JOIN_SELECT = `
+  SELECT d.*,
+         r.name as rule_name,
+         e.title as event_title,
+         e.category as event_category,
+         e.severity as event_severity,
+         c.label as channel_label
+  FROM deliveries d
+  LEFT JOIN alert_rules r ON r.id = d.rule_id
+  LEFT JOIN world_events e ON e.id = d.event_id
+  LEFT JOIN user_channels c ON c.id = d.user_channel_id
+`;
 
 interface DeliveryJoinedRow {
   id: string;
@@ -100,23 +116,15 @@ export class DeliveriesService {
 
     // 1. Global channel kill-switch check
     if (!this.registry.isGloballyEnabled(channel.channelType)) {
-      const preview = adapter.renderPreview(event, rule, channel.config);
-      this.insertDeliveryRow({
-        id: deliveryId,
-        ruleId: rule.id,
-        eventId: event.id,
-        userChannelId: channel.id,
-        channelType: channel.channelType,
-        status: 'suppressed',
-        attemptCount: 0,
-        lastError: null,
-        suppressionReason: 'channel_disabled_globally',
-        renderedPayload: preview,
-        createdAt: now,
-        updatedAt: now,
-        sentAt: null,
-      });
-      return this.getDeliveryById(deliveryId);
+      return this.recordSuppressedDelivery(
+        rule,
+        event,
+        channel,
+        adapter,
+        'channel_disabled_globally',
+        deliveryId,
+        now,
+      );
     }
 
     // 2. Cooldown check per (rule, channel)
@@ -131,25 +139,16 @@ export class DeliveriesService {
 
       if (lastSent?.sent_at) {
         const elapsedMs = Date.now() - new Date(lastSent.sent_at).getTime();
-        const cooldownMs = rule.cooldownMinutes * 60_000;
-        if (elapsedMs < cooldownMs) {
-          const preview = adapter.renderPreview(event, rule, channel.config);
-          this.insertDeliveryRow({
-            id: deliveryId,
-            ruleId: rule.id,
-            eventId: event.id,
-            userChannelId: channel.id,
-            channelType: channel.channelType,
-            status: 'suppressed',
-            attemptCount: 0,
-            lastError: null,
-            suppressionReason: 'cooldown_active',
-            renderedPayload: preview,
-            createdAt: now,
-            updatedAt: now,
-            sentAt: null,
-          });
-          return this.getDeliveryById(deliveryId);
+        if (elapsedMs < rule.cooldownMinutes * 60_000) {
+          return this.recordSuppressedDelivery(
+            rule,
+            event,
+            channel,
+            adapter,
+            'cooldown_active',
+            deliveryId,
+            now,
+          );
         }
       }
     }
@@ -194,27 +193,13 @@ export class DeliveriesService {
 
     const eventRow = this.sqlite.connection
       .prepare('SELECT * FROM world_events WHERE id = ?')
-      .get(existing.eventId) as Record<string, unknown> | undefined;
+      .get(existing.eventId) as unknown as WorldEventRow | undefined;
 
     if (!eventRow) {
       throw new NotFoundException(`Associated event "${existing.eventId}" no longer exists.`);
     }
 
-    const event: WorldEvent = {
-      id: String(eventRow.id),
-      source: String(eventRow.source),
-      externalId: String(eventRow.external_id),
-      category: eventRow.category as EventCategory,
-      severity: eventRow.severity as EventSeverity,
-      title: String(eventRow.title),
-      summary: String(eventRow.summary),
-      region: String(eventRow.region),
-      url: eventRow.url ? String(eventRow.url) : null,
-      metrics: JSON.parse(String(eventRow.metrics_json)),
-      tags: JSON.parse(String(eventRow.tags_json)),
-      occurredAt: String(eventRow.occurred_at),
-      ingestedAt: String(eventRow.ingested_at),
-    };
+    const event = mapWorldEventRow(eventRow);
 
     const adapter = this.registry.getAdapter(channel.channelType);
     const result = await adapter.send(event, rule, channel.config);
@@ -269,16 +254,7 @@ export class DeliveriesService {
 
     const rows = this.sqlite.connection
       .prepare(
-        `SELECT d.*,
-                r.name as rule_name,
-                e.title as event_title,
-                e.category as event_category,
-                e.severity as event_severity,
-                c.label as channel_label
-         FROM deliveries d
-         LEFT JOIN alert_rules r ON r.id = d.rule_id
-         LEFT JOIN world_events e ON e.id = d.event_id
-         LEFT JOIN user_channels c ON c.id = d.user_channel_id
+        `${DELIVERY_JOIN_SELECT}
          ${where}
          ORDER BY d.created_at DESC
          LIMIT ?`,
@@ -299,25 +275,41 @@ export class DeliveriesService {
 
   getDeliveryById(id: string): DeliveryRecord {
     const row = this.sqlite.connection
-      .prepare(
-        `SELECT d.*,
-                r.name as rule_name,
-                e.title as event_title,
-                e.category as event_category,
-                e.severity as event_severity,
-                c.label as channel_label
-         FROM deliveries d
-         LEFT JOIN alert_rules r ON r.id = d.rule_id
-         LEFT JOIN world_events e ON e.id = d.event_id
-         LEFT JOIN user_channels c ON c.id = d.user_channel_id
-         WHERE d.id = ?`,
-      )
+      .prepare(`${DELIVERY_JOIN_SELECT} WHERE d.id = ?`)
       .get(id) as unknown as DeliveryJoinedRow | undefined;
 
     if (!row) {
       throw new NotFoundException(`Delivery "${id}" not found.`);
     }
     return this.mapRow(row);
+  }
+
+  private recordSuppressedDelivery(
+    rule: AlertRule,
+    event: WorldEvent,
+    channel: UserChannel,
+    adapter: NotificationChannelAdapter,
+    suppressionReason: string,
+    deliveryId: string,
+    now: string,
+  ): DeliveryRecord {
+    const preview = adapter.renderPreview(event, rule, channel.config);
+    this.insertDeliveryRow({
+      id: deliveryId,
+      ruleId: rule.id,
+      eventId: event.id,
+      userChannelId: channel.id,
+      channelType: channel.channelType,
+      status: 'suppressed',
+      attemptCount: 0,
+      lastError: null,
+      suppressionReason,
+      renderedPayload: preview,
+      createdAt: now,
+      updatedAt: now,
+      sentAt: null,
+    });
+    return this.getDeliveryById(deliveryId);
   }
 
   private insertDeliveryRow(input: {

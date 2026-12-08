@@ -50,18 +50,13 @@ export class ChannelsService {
   }
 
   createChannel(dto: CreateUserChannelDto, userId = DEFAULT_DEMO_USER_ID): UserChannel {
-    if (!dto.label || !dto.label.trim()) {
+    const label = dto.label?.trim() ?? '';
+    if (!label) {
       throw new BadRequestException({ message: 'Validation failed', errors: { label: 'Label is required.' } });
     }
 
-    const adapter = this.registry.getAdapter(dto.channelType);
-    const validation = adapter.validateConfig(dto.config ?? {});
-    if (!validation.valid) {
-      throw new BadRequestException({
-        message: 'Channel configuration validation failed.',
-        errors: validation.errors,
-      });
-    }
+    const config = dto.config ?? {};
+    this.assertValidConfig(dto.channelType, config);
 
     const id = randomUUID();
     const now = new Date().toISOString();
@@ -72,7 +67,7 @@ export class ChannelsService {
         `INSERT INTO user_channels (id, user_id, channel_type, label, config_json, is_active, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, userId, dto.channelType, dto.label.trim(), JSON.stringify(dto.config), isActive, now, now);
+      .run(id, userId, dto.channelType, label, JSON.stringify(config), isActive, now, now);
 
     return this.getChannelById(id);
   }
@@ -84,15 +79,8 @@ export class ChannelsService {
       throw new BadRequestException({ message: 'Validation failed', errors: { label: 'Label cannot be empty.' } });
     }
 
-    const nextConfig = dto.config !== undefined ? dto.config : existing.config;
-    const adapter = this.registry.getAdapter(existing.channelType);
-    const validation = adapter.validateConfig(nextConfig);
-    if (!validation.valid) {
-      throw new BadRequestException({
-        message: 'Channel configuration validation failed.',
-        errors: validation.errors,
-      });
-    }
+    const nextConfig = dto.config ?? existing.config;
+    this.assertValidConfig(existing.channelType, nextConfig);
 
     const nextActive = dto.isActive !== undefined ? (dto.isActive ? 1 : 0) : existing.isActive ? 1 : 0;
     const now = new Date().toISOString();
@@ -133,19 +121,6 @@ export class ChannelsService {
 
   async sendTestNotification(id: string): Promise<SendResult> {
     const channel = this.getChannelById(id);
-    if (!this.registry.isGloballyEnabled(channel.channelType)) {
-      return {
-        success: false,
-        mode: 'sandbox',
-        rendered: {
-          format: channel.channelType === 'slack' ? 'slack_blocks' : channel.channelType === 'webhook' ? 'webhook_json' : 'email',
-          previewText: 'Blocked by global channel kill switch',
-          payload: {},
-        },
-        error: `Channel type "${channel.channelType}" is currently disabled globally by an administrator.`,
-      };
-    }
-
     const adapter = this.registry.getAdapter(channel.channelType);
     const now = new Date().toISOString();
     const syntheticEvent: WorldEvent = {
@@ -180,7 +155,27 @@ export class ChannelsService {
       updatedAt: now,
     };
 
+    if (!this.registry.isGloballyEnabled(channel.channelType)) {
+      return {
+        success: false,
+        mode: 'sandbox',
+        rendered: adapter.renderPreview(syntheticEvent, syntheticRule, channel.config),
+        error: `Channel type "${channel.channelType}" is currently disabled globally by an administrator.`,
+      };
+    }
+
     return adapter.send(syntheticEvent, syntheticRule, channel.config);
+  }
+
+  private assertValidConfig(channelType: string, config: Record<string, unknown>): void {
+    const adapter = this.registry.getAdapter(channelType);
+    const validation = adapter.validateConfig(config);
+    if (!validation.valid) {
+      throw new BadRequestException({
+        message: 'Channel configuration validation failed.',
+        errors: validation.errors,
+      });
+    }
   }
 
   private mapRow(row: UserChannelRow): UserChannel {

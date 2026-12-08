@@ -9,6 +9,7 @@ import {
 } from '@world-alert/shared';
 import { validateSafeWebhookUrl } from '../../common/utils/url-safety.util';
 import { NotificationChannelAdapter } from '../channel-adapter.interface';
+import { validateDeliveryMode } from './adapter-validation.util';
 
 @Injectable()
 export class SlackChannelAdapter implements NotificationChannelAdapter {
@@ -78,10 +79,7 @@ export class SlackChannelAdapter implements NotificationChannelAdapter {
       errors.webhookUrl = urlCheck.error || 'Invalid Slack webhook URL.';
     }
 
-    const mode = config.deliveryMode ?? 'sandbox';
-    if (mode !== 'sandbox' && mode !== 'live') {
-      errors.deliveryMode = 'Delivery mode must be "sandbox" or "live".';
-    }
+    validateDeliveryMode(config, errors);
 
     return { valid: Object.keys(errors).length === 0, errors };
   }

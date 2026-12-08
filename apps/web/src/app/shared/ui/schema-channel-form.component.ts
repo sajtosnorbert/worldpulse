@@ -3,6 +3,7 @@ import type { ChannelConfigField } from '@world-alert/shared';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { extractSingleSelectValue } from './ui-helpers';
 
 /**
  * Schema-driven dynamic form renderer for Notification Channels.
@@ -135,8 +136,7 @@ export class SchemaChannelFormComponent {
   }
 
   protected onSelectValueChange(key: string, nextVal: string | string[]): void {
-    const val = Array.isArray(nextVal) ? (nextVal[0] ?? '') : nextVal;
-    this.onFieldChange(key, val);
+    this.onFieldChange(key, extractSingleSelectValue(nextVal));
   }
 
   protected onFieldChange(key: string, nextVal: unknown): void {

@@ -5,7 +5,9 @@ import { AppStateService } from '@/core/services/app-state.service';
 import { ZardEmptyComponent } from '@/shared/components/empty';
 import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
+import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
+import type { FilterOption } from '@/shared/ui/ui-helpers';
 
 @Component({
   selector: 'app-inbox-view',
@@ -14,6 +16,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
     DatePipe,
     ZardEmptyComponent,
     AppBadgeComponent,
+    AppSegmentedControlComponent,
     DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
@@ -29,26 +32,13 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
           </p>
         </div>
 
-        <div
-          class="inline-flex items-center rounded-md border border-border bg-card p-0.5"
-          role="group"
-          aria-label="Filter notifications by status"
-        >
-          @for (st of statusFilters; track st) {
-            <button
-              type="button"
-              (click)="statusFilter.set(st)"
-              class="rounded px-2.5 py-1 font-mono text-[11px] font-medium uppercase transition-colors"
-              [class]="
-                statusFilter() === st
-                  ? 'bg-secondary text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-            >
-              {{ st }}
-            </button>
-          }
-        </div>
+        <app-segmented-control
+          [options]="statusFilters"
+          [value]="statusFilter()"
+          [mono]="true"
+          ariaLabel="Filter notifications by status"
+          (valueChange)="statusFilter.set($event)"
+        />
       </div>
 
       @if (filteredDeliveries().length === 0) {
@@ -159,11 +149,11 @@ export class InboxViewComponent {
 
   protected readonly statusFilter = signal<'all' | 'sent' | 'failed' | 'suppressed'>('all');
   protected readonly selectedId = signal<string | null>(null);
-  protected readonly statusFilters: Array<'all' | 'sent' | 'failed' | 'suppressed'> = [
-    'all',
-    'sent',
-    'failed',
-    'suppressed',
+  protected readonly statusFilters: readonly FilterOption<'all' | 'sent' | 'failed' | 'suppressed'>[] = [
+    { value: 'all', label: 'All' },
+    { value: 'sent', label: 'Sent' },
+    { value: 'failed', label: 'Failed' },
+    { value: 'suppressed', label: 'Suppressed' },
   ];
 
   protected readonly filteredDeliveries = computed(() => {

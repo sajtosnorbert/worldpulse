@@ -8,6 +8,7 @@ import {
   WorldEvent,
 } from '@world-alert/shared';
 import { NotificationChannelAdapter } from '../channel-adapter.interface';
+import { validateDeliveryMode } from './adapter-validation.util';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -65,10 +66,7 @@ export class EmailChannelAdapter implements NotificationChannelAdapter {
       errors.recipientEmail = 'Please enter a valid email address.';
     }
 
-    const mode = config.deliveryMode ?? 'sandbox';
-    if (mode !== 'sandbox' && mode !== 'live') {
-      errors.deliveryMode = 'Delivery mode must be "sandbox" or "live".';
-    }
+    validateDeliveryMode(config, errors);
 
     return { valid: Object.keys(errors).length === 0, errors };
   }

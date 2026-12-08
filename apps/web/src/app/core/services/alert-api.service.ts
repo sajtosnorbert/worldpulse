@@ -79,14 +79,9 @@ export class AlertApiService {
 
   // --- Events & User Inbox ---
   getEvents(filters?: { category?: string; severity?: string }): Observable<WorldEvent[]> {
-    let params = new HttpParams();
-    if (filters?.category && filters.category !== 'all') {
-      params = params.set('category', filters.category);
-    }
-    if (filters?.severity && filters.severity !== 'all') {
-      params = params.set('severity', filters.severity);
-    }
-    return this.http.get<WorldEvent[]>(`${this.baseUrl}/events`, { params });
+    return this.http.get<WorldEvent[]>(`${this.baseUrl}/events`, {
+      params: this.buildFilterParams(filters),
+    });
   }
 
   getSimulatorPresets(): Observable<SimulatorPreset[]> {
@@ -94,14 +89,9 @@ export class AlertApiService {
   }
 
   getUserDeliveries(filters?: { status?: string; channelType?: string }): Observable<DeliveryRecord[]> {
-    let params = new HttpParams();
-    if (filters?.status && filters.status !== 'all') {
-      params = params.set('status', filters.status);
-    }
-    if (filters?.channelType && filters.channelType !== 'all') {
-      params = params.set('channelType', filters.channelType);
-    }
-    return this.http.get<DeliveryRecord[]>(`${this.baseUrl}/deliveries`, { params });
+    return this.http.get<DeliveryRecord[]>(`${this.baseUrl}/deliveries`, {
+      params: this.buildFilterParams(filters),
+    });
   }
 
   // --- Admin Operations ---
@@ -136,16 +126,9 @@ export class AlertApiService {
   }
 
   getAdminDeliveries(filters?: { status?: string; channelType?: string }): Observable<DeliveryRecord[]> {
-    let params = new HttpParams();
-    if (filters?.status && filters.status !== 'all') {
-      params = params.set('status', filters.status);
-    }
-    if (filters?.channelType && filters.channelType !== 'all') {
-      params = params.set('channelType', filters.channelType);
-    }
     return this.http.get<DeliveryRecord[]>(`${this.baseUrl}/admin/deliveries`, {
       headers: this.adminHeaders(),
-      params,
+      params: this.buildFilterParams(filters),
     });
   }
 
@@ -161,5 +144,16 @@ export class AlertApiService {
     return this.http.get<AlertRule[]>(`${this.baseUrl}/admin/rules`, {
       headers: this.adminHeaders(),
     });
+  }
+
+  private buildFilterParams(filters?: Record<string, string | undefined>): HttpParams {
+    let params = new HttpParams();
+    if (!filters) return params;
+    for (const [key, value] of Object.entries(filters)) {
+      if (value && value !== 'all') {
+        params = params.set(key, value);
+      }
+    }
+    return params;
   }
 }
