@@ -320,21 +320,16 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Installed `tooltip` (`ZardTooltipImports`) via `zard-cli` and caught 3 generated-code issues before wiring (`CV-031`): (1) Angular 20 `DOCUMENT` import from `@angular/core` fixed to `@angular/common` for Angular 19.2; (2) animation selector mismatch (`data-[state=opened]` vs `state.set('open')`) fixed to `data-[state=open]`; (3) dark-mode palette and `pointer-events-none` refined for crisp obsidian styling without intercepting hover events.
   - Replaced 100% of native `title` attributes and added purposeful `[zTooltip]` hints across `AppComponent` (sidebar persona switcher, theme toggle, sign out, live SSE pill, unread/failed badges, Sync button), `LoginViewComponent` (theme toggle), `AppConfirmDeleteComponent` (all delete buttons), `RulesViewComponent` (channel chips, active/paused switch, duplicate/edit buttons, cooldown explanation, dry-run refresh), `ChannelsViewComponent` (Sandbox/Live mode, Test/Configure buttons, channel switch), `InboxViewComponent` (unread dot, Mark all read), `EventsFeedComponent` (Tsunami Flag, Source link), and `AdminViewComponent` (Poll All Feeds, Auto-Poll status, Retry All Failed, Export CSV, Inspect, Retry).
 
+---
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+## Prompt #025 — Refreshing Documentation, README & Live Screenshots
+- **Timestamp:** 2026-12-08 13:08 (+01:00)
+- **Phase:** Final Documentation & Visual Evidence Sync
+- **Prompt (verbatim):**
+  > update the docs, readme to reflect the latest features and screenshots
+- **Intent:** Re-capture fresh `1440×900` screenshots showcasing all shipped UI/UX features (multi-user auth, 3 live feeds + auto-poll, per-channel health, dark-mode Email preview, severity-colored inbox borders, Quick Templates, Region Filter, tooltips, Light Mode) and synchronize `README.md`, `docs/02-architecture.md`, `docs/01-problem-framing.md`, and `docs/ai-process/prompt-log.md`.
+- **AI Output Summary:**
+  - Re-captured and visually verified all 6 updated application screenshots (`01-user-rules.png` through `06-light-mode-rules.png`, alongside `00-demo-login.png`) at `1440×900` against the running Angular + NestJS stack.
+  - Updated `docs/02-architecture.md` ER diagram (`USERS`, `SESSIONS`, `users.theme`, `alert_rules.region_filter`, `deliveries.read_at`), complete REST + SSE API surface (`/api/auth/*`, `/api/events/stream`, `/api/deliveries/*/read`, `/api/admin/sources/*`, `/api/admin/deliveries/retry-all`, `/api/admin/rules/:id/toggle`), and Angular 19 + 14 Zard UI components architecture.
+  - Added Section 5 (*Post-MVP Evolution*) to `docs/01-problem-framing.md` preserving the original M1 framing while documenting promoted v2 features, and refreshed `README.md` highlights, screenshot captions, and exact test counts (`23` Jest + `20` Karma).
 

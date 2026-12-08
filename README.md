@@ -33,12 +33,14 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
   - Angular renders channel configuration forms **dynamically from the backend schema** (`SchemaChannelFormComponent`), so adding SMS, Teams, or PagerDuty requires zero frontend form rewrites.
 - **Interactive Rule Builder with Quick Templates, Region Filter & Dry-Run Preview:**
   - Live human-readable rule summary, 1-click quick templates, rule cloning, optional **Region/Location filter**, and non-destructive dry-run matching (`POST /api/rules/preview`) showing *which* stored world events match and *why*.
-- **Zero-Friction Sandbox Mode + Rich Previews (Optional Live Delivery):**
-  - Works immediately with **zero API keys or SMTP credentials** — rendered **Email** and **Slack Block Kit** cards are captured and inspectable in the searchable, unread-tracked Notification Inbox, while real Slack Webhook POSTs work in Live mode (with IPv4 + IPv6 SSRF protection) and `/channels` surfaces per-channel delivery health & rule-dependency delete warnings.
+- **Zero-Friction Sandbox Mode + Theme-Aligned Previews (Optional Live Delivery):**
+  - Works immediately with **zero API keys or SMTP credentials** — rendered **Email** (adapting cleanly to both Dark & Light themes) and **Slack Block Kit** cards are captured and inspectable in the searchable, unread-tracked Notification Inbox with severity-colored left borders, while real Slack Webhook POSTs work in Live mode (with IPv4 + IPv6 SSRF protection) and `/channels` surfaces per-channel delivery health & rule-dependency delete warnings.
 - **3 Live Keyless World Feeds + Scheduled Auto-Poll + Real-Time SSE + Simulator:**
   - Live keyless ingestion across **all 3 categories from the brief**: **USGS Earthquakes** (`natural_disaster`), **BBC World News RSS** (`breaking_news`), and **CoinGecko Markets with Binance fallback** (`market_movement`), paired with Admin-toggleable **Scheduled Auto-Poll**, **Server-Sent Events** (`GET /api/events/stream`) for automatic live UI updates, and a deterministic **Event Simulator**.
-- **Multi-User Demo Authentication & Actionable Admin Operations Console:**
-  - Lightweight `/login` screen with pre-filled credentials and 1-click persona switching (**Alex Rivera**, **Maya Chen**, **Ops Admin**), strict per-user rule/channel/inbox isolation, role-guarded `/admin` route, cross-user **All Subscribers' Rules** oversight, global per-channel **Kill Switches**, and a searchable Delivery Audit Log with **1-click Retry**, **Retry All Failed**, and **CSV Export**.
+- **Multi-User Demo Authentication, Per-User Theme & Actionable Admin Console:**
+  - Lightweight `/login` screen with pre-filled credentials and 1-click persona switching (**Alex Rivera**, **Maya Chen**, **Ops Admin**), strict per-user rule/channel/inbox isolation, SQLite-persisted per-user **Light/Dark theme** (`PATCH /api/auth/preferences`), role-guarded `/admin` route, cross-user **All Subscribers' Rules** oversight, global per-channel **Kill Switches**, and a searchable Delivery Audit Log with **1-click Retry**, **Retry All Failed**, and **CSV Export**.
+- **Design System Polish & Zero-CLS UX:**
+  - Lazy-loaded Angular Router pages (`/login`, `/rules`, `/channels`, `/inbox`, `/events`, `/admin`), standardized on **14 Zard UI primitives** (`alert`, `badge`, `button`, `checkbox`, `dialog`, `empty`, `input`, `input-group`, `select`, `skeleton`, `switch`, `table`, `textarea`, `tooltip`), geometry-matched `<z-skeleton>` loading placeholders (`CLS = 0.0000`), contextual `[zTooltip]` hints across all views, and crisp Dark/Light interactive hover feedback.
 
 ---
 
@@ -47,22 +49,22 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
 ### 0. Demo Sign-In & Multi-User Persona Switcher (`/login`)
 ![Demo Sign-In](docs/ai-process/screenshots/00-demo-login.png)
 
-### 1. User Alert Rules Workspace
+### 1. User Alert Rules Workspace (Live SSE, Unread Counter & Rule Cloning)
 ![User Alert Rules](docs/ai-process/screenshots/01-user-rules.png)
 
-### 2. Alert Rule Builder + Live Dry-Run Preview
+### 2. Alert Rule Builder (Quick Templates, Region Filter & Dry-Run Preview)
 ![Rule Builder Dry-Run](docs/ai-process/screenshots/02-rule-builder-dryrun.png)
 
-### 3. Pluggable Channels & Live Slack Block Kit Test Preview
-![Channels and Test Preview](docs/ai-process/screenshots/03-channels-test-preview.png)
+### 3. Pluggable Channels & Per-Channel Delivery Health
+![Channels and Delivery Health](docs/ai-process/screenshots/03-channels-test-preview.png)
 
-### 4. Notification Inbox (Email & Slack Block Kit Preview)
+### 4. Notification Inbox (Search, Unread State, Severity Borders & Dark-Mode Email Preview)
 ![Notification Inbox](docs/ai-process/screenshots/04-notification-inbox.png)
 
-### 5. Admin Operations Console (Hairline Telemetry, Simulator, Kill Switches & Audit Log)
+### 5. Admin Operations Console (3 Live Keyless Feeds, Auto-Poll, Kill Switches & Cross-User Rules)
 ![Admin Dashboard](docs/ai-process/screenshots/05-admin-dashboard.png)
 
-### 6. Dual-Theme Support (Crisp Light Mode)
+### 6. Dual-Theme Support (Per-User Persisted Crisp Light Mode)
 ![Light Mode Alert Rules](docs/ai-process/screenshots/06-light-mode-rules.png)
 
 ---
@@ -97,11 +99,11 @@ Open **http://localhost:4200** — you'll land on the pre-filled `/login` screen
 
 ### 3. Run Automated Tests & Production Builds
 ```bash
-# Backend: Jest unit, contract, SQLite pipeline, auth & NestJS DI tests (22 tests)
+# Backend: Jest unit, contract, SQLite pipeline, auth, theme prefs & NestJS DI tests (23 tests)
 npm run test:api
 npm run build:api
 
-# Frontend: Karma/Jasmine component, guard, routing & skeleton tests (19 tests) + production build
+# Frontend: Karma/Jasmine component, guard, routing, theme & skeleton tests (20 tests) + production build
 npm run test:web
 npm run build:web
 ```

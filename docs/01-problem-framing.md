@@ -54,3 +54,13 @@ In a real product discovery session, I would clarify the following questions wit
 - **Paid news/market APIs (Bloomberg, NewsAPI, Polygon):** Replaced by live USGS + Event Simulator (`ADR-002`).
 - **External message queues (Kafka/SQS/BullMQ+Redis):** Replaced by SQLite delivery log + in-process retry worker (`ADR-003`).
 - **Quiet hours / timezone digests / multi-tenant billing:** Good v2 roadmap items; excluded to protect quality within the 8-hour budget.
+
+---
+
+## 5. Post-MVP Evolution (v2 Enhancements)
+
+After completing the core 8-hour MVP milestones (M1–M5), an iterative product review promoted several high-value capabilities while keeping zero external setup and zero paid API keys (documented in [ADR-005](decisions/ADR-005-multi-user-demo-auth-and-live-feeds.md)):
+- **Multi-User Demo Authentication & Personalization:** Added SQLite-backed sessions (`/login` with pre-filled credentials + 1-click persona cards for **Alex Rivera**, **Maya Chen**, and **Ops Admin**), strict per-user data isolation, enforced `403` RBAC on `/api/admin/*`, and per-user persisted Light/Dark theme (`PATCH /api/auth/preferences`).
+- **Live Keyless Feeds Across All 3 Brief Categories + Auto-Poll + SSE:** Expanded beyond USGS Earthquakes to add live keyless **BBC World News RSS** (`breaking_news`) and **CoinGecko Markets with Binance fallback** (`market_movement`), scheduled background auto-polling, and real-time **Server-Sent Events** (`GET /api/events/stream`).
+- **Analyst & Operator Workflow Upgrades:** Added rule Quick Templates, rule cloning, optional **Region/Location filtering**, per-channel delivery health & rule-dependency delete warnings, Inbox search/channel filtering/unread tracking/severity-colored left borders, and Admin cross-user rule pause/resume, `Retry All Failed`, and CSV audit export.
+- **UI Polish & Component Standardization:** Migrated to lazy-loaded URL routes, standardized all controls on 14 Zard UI primitives (including zero-CLS `<z-skeleton>` placeholders and `[zTooltip]`), aligned dark-mode Email/Slack previews, and verified full keyboard & pointer-cursor accessibility.

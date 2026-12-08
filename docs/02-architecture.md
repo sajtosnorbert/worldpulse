@@ -95,6 +95,24 @@ External/Simulated Event
 
 ```mermaid
 erDiagram
+    USERS {
+        text id PK
+        text email UK
+        text password_hash
+        text name
+        text title
+        text role
+        text initials
+        text theme
+        text created_at
+    }
+
+    SESSIONS {
+        text token PK
+        text user_id FK
+        text created_at
+    }
+
     WORLD_EVENTS {
         text id PK
         text source
@@ -113,7 +131,7 @@ erDiagram
 
     USER_CHANNELS {
         text id PK
-        text user_id
+        text user_id FK
         text channel_type
         text label
         text config_json
@@ -124,11 +142,12 @@ erDiagram
 
     ALERT_RULES {
         text id PK
-        text user_id
+        text user_id FK
         text name
         text category
         text min_severity
         text keywords_json
+        text region_filter
         text metric_field
         real metric_min_value
         integer cooldown_minutes
@@ -149,6 +168,7 @@ erDiagram
         text last_error
         text suppression_reason
         text rendered_payload_json
+        text read_at
         text created_at
         text updated_at
         text sent_at
@@ -172,14 +192,19 @@ erDiagram
         text finished_at
     }
 
+    USERS ||--o{ SESSIONS : holds
+    USERS ||--o{ USER_CHANNELS : owns
+    USERS ||--o{ ALERT_RULES : owns
     ALERT_RULES ||--o{ DELIVERIES : triggers
     WORLD_EVENTS ||--o{ DELIVERIES : causes
     USER_CHANNELS ||--o{ DELIVERIES : receives
 ```
 
-**Key Constraints:**
+**Key Constraints & Migrations:**
+- `UNIQUE(email)` on `users` and Bearer token sessions in `sessions` isolate per-user rules, channels, inbox deliveries, and persisted Light/Dark theme (`users.theme`).
 - `UNIQUE(source, external_id)` on `world_events` prevents duplicate ingestion across repeated polls.
 - `UNIQUE(rule_id, event_id, user_channel_id)` on `deliveries` guarantees delivery idempotency even under retried processing.
+- Safe additive schema migrations (`ALTER TABLE` checked via `PRAGMA table_info`) preserve existing local SQLite databases across upgrades (`region_filter`, `read_at`, `theme`).
 
 ---
 
@@ -225,33 +250,53 @@ export interface NotificationChannelAdapter {
 
 ## 5. REST API Surface
 
+### Auth & Session Endpoints (`/api/auth/*`)
+- `GET /api/auth/demo-accounts` — List seeded demo personas for `/login` quick-switch cards
+- `POST /api/auth/login` — Authenticate with email/password and issue a SQLite-backed Bearer session token
+- `GET /api/auth/me` — Return the authenticated user profile (including persisted `theme`)
+- `PATCH /api/auth/preferences` — Persist per-user preferences (`theme`: `'dark' | 'light'`) in SQLite
+- `POST /api/auth/logout` — Revoke the active session token
+
 ### User Endpoints (`/api/*`)
 - `GET /api/channels/types` — Registered channel descriptors & form schemas (plus global kill-switch status)
-- `GET /api/channels` | `POST /api/channels` | `PATCH /api/channels/:id` | `DELETE /api/channels/:id`
+- `GET /api/channels` (includes per-channel `health` summary & `activeRuleCount`) | `POST /api/channels` | `PATCH /api/channels/:id` | `DELETE /api/channels/:id`
 - `POST /api/channels/:id/test` — Send a test notification through the selected channel
-- `GET /api/rules` | `POST /api/rules` | `PATCH /api/rules/:id` | `DELETE /api/rules/:id`
+- `GET /api/rules` | `POST /api/rules` | `PATCH /api/rules/:id` | `DELETE /api/rules/:id` (supports `regionFilter`, keyword/metric filters, and cloning)
 - `POST /api/rules/preview` — **Dry-run** an unsaved/edited rule against stored recent events
 - `GET /api/events` — Browse recent world events (filterable by category & severity)
+- `GET /api/events/presets` — Built-in incident simulator presets
+- `GET /api/events/stream` — **Server-Sent Events (SSE)** stream broadcasting ingestion, delivery, rule, and channel-setting changes
 - `GET /api/deliveries` — User's notification inbox & rendered Email/Slack/Webhook previews
+- `PATCH /api/deliveries/:id/read` | `POST /api/deliveries/mark-all-read` — Per-delivery and bulk unread tracking
 
-### Admin Endpoints (`/api/admin/*`)
-- `GET /api/admin/overview` — KPI summary (active rules, total events, delivery counts by status, success rate, source status)
-- `POST /api/admin/sources/usgs/poll` — Trigger immediate live poll of USGS Earthquake GeoJSON feed
+### Admin Endpoints (`/api/admin/*` — `AdminRoleGuard` enforced, `403` for non-admin)
+- `GET /api/admin/overview` — KPI summary (active rules, total events, delivery counts by status, success rate, recent source runs, global channel settings, auto-poll config)
+- `POST /api/admin/sources/:source/poll` — Trigger immediate live poll of `usgs_earthquake` (alias `usgs`), `bbc_world_news`, or `coingecko_markets`
+- `POST /api/admin/sources/poll-all` — Poll all 3 live keyless world feeds in parallel
+- `PATCH /api/admin/sources/auto-poll` — Toggle scheduled background auto-polling and configure interval
 - `POST /api/admin/events/simulate` — Inject a simulated world event (preset or custom) through the full pipeline
-- `GET /api/admin/channels/settings` | `PATCH /api/admin/channels/:type/toggle` — Global channel Kill Switch
+- `PATCH /api/admin/channels/:type/toggle` — Global channel Kill Switch
 - `GET /api/admin/deliveries` — Global filterable Delivery Audit Log
-- `POST /api/admin/deliveries/:id/retry` — Retry a failed delivery (or simulate recovery)
-- `GET /api/admin/rules` — Read-only overview of all active/paused user rules across the system
+- `POST /api/admin/deliveries/:id/retry` | `POST /api/admin/deliveries/retry-all` — Retry a single failed delivery or bulk-retry all failed deliveries
+- `GET /api/admin/rules` | `PATCH /api/admin/rules/:id/toggle` — Cross-user overview of all subscribers' rules with owner metadata and Admin pause/resume control
 
 ---
 
 ## 6. Frontend Architecture (`apps/web`)
 
-Built with **Angular Standalone Components + Signals + Tailwind CSS v4 + Zard UI**:
-- **Core Services (`src/app/core/`):** Typed `AlertApiService`, reactive Signal-based `AppStateService` (current role `user | admin`, channel descriptors, toast notifications).
-- **Shared Zard UI Layer (`src/app/shared/components/`):** Local Zard UI components (Button, Badge, Card, Input, Select, Switch, Dialog/Sheet, Tabs, Table, Alert) + custom `SchemaFormComponent` (dynamic form renderer driven by `ChannelConfigField[]`) and `NotificationPreviewComponent` (renders realistic Email header/body and Slack Block Kit cards).
-- **Feature Modules (`src/app/features/`):**
-  - `user/rules/` — Rule list + split-pane **Alert Rule Builder** with live human-readable summary & *Test against recent events* panel.
-  - `user/channels/` — Dynamic **Schema-driven Channel Configurator** + Test send action.
-  - `user/inbox/` — Notification history + rich Email / Slack / Webhook preview drawer.
-  - `admin/` — Operations Dashboard (KPI cards, USGS Live Poll & Event Simulator, Channel Kill Switches, Delivery Audit Log with Retry).
+Built with **Angular 19 Standalone Components + Signals + Lazy-Loaded Router + Tailwind CSS v4 + Zard UI (`zard-cli`)**:
+- **Core Services, Auth & Realtime (`src/app/core/`):**
+  - `AlertApiService` — Strongly typed HTTP client backed by `@world-alert/shared` contracts.
+  - `AuthService` + `authInterceptor` + `authGuard`/`adminGuard`/`guestGuard` — Session restoration, Bearer token injection, 1-click demo persona switching, and per-user theme synchronization.
+  - `AppStateService` — Reactive Signal state for user/admin data, `EventSource` SSE auto-refresh with live connection indicator, persisted per-user Dark/Light theme, and toast notifications.
+- **Lazy-Loaded URL Routing (`src/app/app.routes.ts`):** Direct routes for `/login`, `/rules`, `/channels`, `/inbox`, `/events`, and `/admin` (root & wildcard redirect to `/rules`) with zero-flash reload sync.
+- **Shared Zard UI Layer (`src/app/shared/components/`):**
+  - 14 installed local Zard UI primitives: `alert`, `badge`, `button`, `checkbox`, `dialog`, `empty`, `input`, `input-group`, `select`, `skeleton`, `switch`, `table`, `textarea`, and `tooltip` (`[zTooltip]`).
+  - Domain shared components: `SchemaChannelFormComponent` (dynamic form renderer driven by `ChannelConfigField[]`), `NotificationPreviewComponent` (dark/light theme-aligned Email Message, Slack Block Kit, and Webhook JSON cards), `ViewSkeletonComponent` (geometry-matched `<z-skeleton>` loading placeholders achieving `CLS = 0.0000`), `ConfirmDeleteComponent`, and `AppBadgeComponent`.
+- **Feature Views (`src/app/features/`):**
+  - `auth/login-view/` — Pre-filled Demo Sign-In form + 1-click persona cards (`Alex Rivera`, `Maya Chen`, `Ops Admin`).
+  - `user/rules/` — Searchable rule list (clone, pause/resume, delete) + split-pane **Alert Rule Builder** dialog with Quick Templates, optional **Region/Location filter**, live human-readable summary, and *Test against recent events* dry-run panel.
+  - `user/channels/` — Dynamic **Schema-driven Channel Configurator**, per-channel delivery health (`activeRuleCount`, `sentCount`, `failedCount`, `lastDeliveryAt`), rule-dependency delete guard, and Send Test preview.
+  - `user/inbox/` — Searchable & channel-filterable notification inbox with unread dots, `Mark all read`, severity-colored left accent borders, and theme-aligned Email / Slack / Webhook previews.
+  - `user/events/` — Filterable World Events timeline across all 3 categories with severity strips and source links.
+  - `admin/` — Operations Dashboard (KPI cards, 3 Live Keyless World Feeds + `Poll All Feeds` + Scheduled Auto-Poll, Event Simulator, Channel Kill Switches, `All Subscribers' Rules` oversight, and Delivery Audit Log with search, Retry, `Retry All Failed`, and CSV Export).
