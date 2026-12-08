@@ -333,3 +333,16 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Updated `docs/02-architecture.md` ER diagram (`USERS`, `SESSIONS`, `users.theme`, `alert_rules.region_filter`, `deliveries.read_at`), complete REST + SSE API surface (`/api/auth/*`, `/api/events/stream`, `/api/deliveries/*/read`, `/api/admin/sources/*`, `/api/admin/deliveries/retry-all`, `/api/admin/rules/:id/toggle`), and Angular 19 + 14 Zard UI components architecture.
   - Added Section 5 (*Post-MVP Evolution*) to `docs/01-problem-framing.md` preserving the original M1 framing while documenting promoted v2 features, and refreshed `README.md` highlights, screenshot captions, and exact test counts (`23` Jest + `20` Karma).
 
+---
+
+## Prompt #026 — Darker Modal Backdrop
+- **Timestamp:** 2026-12-08 13:10 (+01:00)
+- **Phase:** Post-M5 Visual Polish
+- **Prompt (verbatim):**
+  > for modals make the backdrop darker
+- **Intent:** Increase modal backdrop opacity so dialogs stand out clearly against the workspace in both Light and Dark themes.
+- **AI Output Summary:**
+  - Updated `DIALOG_BACKDROP_CLASSES` in `apps/web/src/app/shared/components/dialog/dialog.variants.ts` from `bg-black/10` to `bg-black/60 dark:bg-black/75` (preserving `supports-backdrop-filter:backdrop-blur-xs`), applying consistently across every declarative and service-opened Zard modal.
+  - Verified live rendered backdrop in Chrome (`02-rule-builder-dryrun.png`), clean production build, and passing Karma test suite (`20/20`).
+
+

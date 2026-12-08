@@ -4,7 +4,7 @@ export const dialogVariants = cva('bg-popover text-popover-foreground ring-foreg
 
 /** Classes of the mask behind a dialog, shared by the declarative form and the service. */
 // A marker, so the style decides how dark and how blurred the mask is. The CDK takes one class per entry.
-export const DIALOG_BACKDROP_CLASSES = 'bg-black/10 supports-backdrop-filter:backdrop-blur-xs'.split(' ').filter(Boolean);
+export const DIALOG_BACKDROP_CLASSES = 'bg-black/60 dark:bg-black/75 supports-backdrop-filter:backdrop-blur-xs'.split(' ').filter(Boolean);
 
 export const dialogHeaderVariants = cva('flex flex-col gap-2');
 
