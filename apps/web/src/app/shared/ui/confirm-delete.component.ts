@@ -32,7 +32,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
           zSize="xs"
           (click)="onConfirm()"
         >
-          Confirm
+          {{ confirmLabel() }}
         </button>
       </div>
     } @else {
@@ -52,6 +52,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 })
 export class AppConfirmDeleteComponent {
   readonly ariaLabel = input<string>('Delete item');
+  readonly confirmLabel = input<string>('Confirm');
   readonly confirmed = output<void>();
   protected readonly confirming = signal(false);
 

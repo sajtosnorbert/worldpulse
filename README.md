@@ -18,7 +18,8 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
    - [ADR-002: Defining "Something Important" & Hybrid Event Sources](docs/decisions/ADR-002-importance-model-and-event-sources.md)
    - [ADR-003: Pluggable Channel Registry, Schema-Driven UI & Delivery Guarantees](docs/decisions/ADR-003-channel-extensibility-and-delivery-guarantees.md)
    - [ADR-004: Auth Boundary & Admin Operations Scope](docs/decisions/ADR-004-auth-boundary-and-admin-scope.md)
-5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **27 concrete verification entries (CV-001 to CV-027)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS schema surprises, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y/CLS findings, badge alignment, full Zard UI standardization (including zero-layout-shift `<z-skeleton>` placeholders, dark-mode-aligned controls, transition-stability fixes, lazy-loaded URL routing, and consistent pointer cursors), a human-directed UX/visual overhaul, and a full-stack deduplication review.
+   - [ADR-005: Multi-User Demo Auth, Live Keyless Feeds & SSE Streaming](docs/decisions/ADR-005-multi-user-demo-auth-and-live-feeds.md)
+5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **28 concrete verification entries (CV-001 to CV-028)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS/BBC/CoinGecko preflights, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y/CLS findings, badge alignment, full Zard UI standardization (including zero-layout-shift `<z-skeleton>` placeholders, dark-mode-aligned controls, transition-stability fixes, lazy-loaded URL routing, pointer cursors, and multi-user RBAC), a human-directed UX/visual overhaul, and a full-stack deduplication review.
 6. **[Complete Prompt History (`docs/ai-process/prompt-log.md`)](docs/ai-process/prompt-log.md)** — Verbatim log of prompts with intent, outputs, and steering notes.
 7. **[Scratch & Empirical Preflight Evidence (`docs/ai-process/scratch/`)](docs/ai-process/scratch/)** — Runtime `node:sqlite` + live USGS GeoJSON inspection script and captured real API sample.
 
@@ -30,18 +31,21 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
   - Backend uses NestJS multi-provider DI (`CHANNEL_ADAPTERS` → `ChannelRegistryService`).
   - Each adapter declares its own `configSchema: ChannelConfigField[]`.
   - Angular renders channel configuration forms **dynamically from the backend schema** (`SchemaChannelFormComponent`), so adding SMS, Teams, or PagerDuty requires zero frontend form rewrites.
-- **Interactive Rule Builder with "Test Against Recent Events" Dry-Run:**
-  - Live human-readable rule summary + non-destructive dry-run matching (`POST /api/rules/preview`) showing *which* stored world events match and *why*.
+- **Interactive Rule Builder with Quick Templates, Region Filter & Dry-Run Preview:**
+  - Live human-readable rule summary, 1-click quick templates, rule cloning, optional **Region/Location filter**, and non-destructive dry-run matching (`POST /api/rules/preview`) showing *which* stored world events match and *why*.
 - **Zero-Friction Sandbox Mode + Rich Previews (Optional Live Delivery):**
-  - Works immediately with **zero API keys or SMTP credentials** — rendered **Email** and **Slack Block Kit** cards are captured and inspectable in the Notification Inbox, while real Slack Webhook POSTs work in Live mode (with IPv4 + IPv6 SSRF protection).
-- **Live Keyless Data + Deterministic Simulator:**
-  - Polls the live **USGS Earthquake GeoJSON API** (`4.5_day.geojson`) with `(source, externalId)` deduplication, paired with an **Admin Event Simulator** for Breaking News, Market Movements, and Natural Disasters.
-- **Actionable Admin Operations View:**
-  - Real-time KPIs, live USGS poll telemetry, 1-click Event Simulator, global per-channel **Kill Switches**, and a responsive Delivery Audit Log with **1-click Retry** recovery.
+  - Works immediately with **zero API keys or SMTP credentials** — rendered **Email** and **Slack Block Kit** cards are captured and inspectable in the searchable, unread-tracked Notification Inbox, while real Slack Webhook POSTs work in Live mode (with IPv4 + IPv6 SSRF protection) and `/channels` surfaces per-channel delivery health & rule-dependency delete warnings.
+- **3 Live Keyless World Feeds + Scheduled Auto-Poll + Real-Time SSE + Simulator:**
+  - Live keyless ingestion across **all 3 categories from the brief**: **USGS Earthquakes** (`natural_disaster`), **BBC World News RSS** (`breaking_news`), and **CoinGecko Markets with Binance fallback** (`market_movement`), paired with Admin-toggleable **Scheduled Auto-Poll**, **Server-Sent Events** (`GET /api/events/stream`) for automatic live UI updates, and a deterministic **Event Simulator**.
+- **Multi-User Demo Authentication & Actionable Admin Operations Console:**
+  - Lightweight `/login` screen with pre-filled credentials and 1-click persona switching (**Alex Rivera**, **Maya Chen**, **Ops Admin**), strict per-user rule/channel/inbox isolation, role-guarded `/admin` route, cross-user **All Subscribers' Rules** oversight, global per-channel **Kill Switches**, and a searchable Delivery Audit Log with **1-click Retry**, **Retry All Failed**, and **CSV Export**.
 
 ---
 
 ## Live Verification Screenshots
+
+### 0. Demo Sign-In & Multi-User Persona Switcher (`/login`)
+![Demo Sign-In](docs/ai-process/screenshots/00-demo-login.png)
 
 ### 1. User Alert Rules Workspace
 ![User Alert Rules](docs/ai-process/screenshots/01-user-rules.png)
@@ -83,15 +87,21 @@ npm run dev:api
 npm run dev:web
 ```
 
-Open **http://localhost:4200** — the SQLite database auto-seeds realistic rules, channels, world events, and deliveries (including 1 failed webhook delivery so you can immediately test **Admin View → Retry**!).
+Open **http://localhost:4200** — you'll land on the pre-filled `/login` screen with 3 seeded demo accounts (or switch anytime from the sidebar footer):
+
+| Persona | Email | Password | Role |
+|---|---|---|---|
+| **Alex Rivera** (Risk & Seismic Analyst) | `alex@worldpulse.dev` | `demo1234` | `user` |
+| **Maya Chen** (Markets & Macro Desk) | `maya@worldpulse.dev` | `demo1234` | `user` |
+| **Ops Admin** (Platform Operations) | `admin@worldpulse.dev` | `admin1234` | `admin` |
 
 ### 3. Run Automated Tests & Production Builds
 ```bash
-# Backend: Jest unit, contract, SQLite pipeline & NestJS DI tests (18 tests)
+# Backend: Jest unit, contract, SQLite pipeline, auth & NestJS DI tests (22 tests)
 npm run test:api
 npm run build:api
 
-# Frontend: Karma/Jasmine component tests + Angular production build
+# Frontend: Karma/Jasmine component, guard, routing & skeleton tests (19 tests) + production build
 npm run test:web
 npm run build:web
 ```

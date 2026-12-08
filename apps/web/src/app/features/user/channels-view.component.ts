@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
   selector: 'app-channels-view',
   standalone: true,
   imports: [
+    DatePipe,
     FormsModule,
     NgIcon,
     ZardButtonComponent,
@@ -144,6 +146,25 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   <p class="truncate font-mono text-xs text-muted-foreground">
                     {{ summarizeDestination(ch) }}
                   </p>
+                  @if (ch.health; as h) {
+                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 font-mono text-[11px] text-muted-foreground">
+                      <span class="tabular-nums">{{ h.activeRuleCount }} active {{ h.activeRuleCount === 1 ? 'rule' : 'rules' }}</span>
+                      <span class="text-border">·</span>
+                      @if (h.lastSentAt) {
+                        <span class="text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {{ h.sentCount }} sent · last {{ h.lastSentAt | date: 'MMM d, HH:mm' }}
+                        </span>
+                      } @else {
+                        <span>No deliveries yet</span>
+                      }
+                      @if (h.failedCount > 0) {
+                        <span class="text-border">·</span>
+                        <span class="text-rose-500 font-semibold tabular-nums">
+                          {{ h.failedCount }} failed
+                        </span>
+                      }
+                    </div>
+                  }
                 </div>
               </div>
 
@@ -183,6 +204,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
                 <app-confirm-delete
                   [ariaLabel]="'Delete ' + ch.label"
+                  [confirmLabel]="deleteConfirmLabel(ch)"
                   (confirmed)="deleteChannel(ch)"
                 />
               </div>
@@ -323,6 +345,11 @@ export class ChannelsViewComponent {
   });
 
   protected readonly channelIcon = getChannelIcon;
+
+  protected deleteConfirmLabel(ch: UserChannel): string {
+    const count = ch.health?.activeRuleCount ?? 0;
+    return count > 0 ? `Delete (${count} ${count === 1 ? 'rule' : 'rules'})` : 'Confirm';
+  }
 
   protected summarizeDestination(ch: UserChannel): string {
     if (ch.channelType === 'email') return String(ch.config['recipientEmail'] ?? '');

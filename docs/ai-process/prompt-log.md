@@ -236,6 +236,22 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Added a global `@layer base` pointer rule in `styles.css` covering all enabled `button`, `[role="button"]`, `[role="option"]`, `[role="menuitem"]`, `[role="switch"]`, `[role="tab"]`, `a[href]`, `summary`, `select`, `input[type="checkbox"]`, and `input[type="radio"]` elements (Tailwind v4 Preflight removed `cursor: pointer` from buttons).
   - Replaced explicit `cursor-default` overrides in Zard `select.variants.ts` (`selectItemVariants` and `selectScrollButtonVariants`) with `cursor-pointer`, added `cursor-pointer` to `button.variants.ts`, `selectTriggerVariants`, `<z-switch>` labels, schema boolean labels, and the mobile nav backdrop.
 
+---
+
+## Prompt #018 — Feature Expansion: Multi-User Demo Login, Live Keyless Feeds, SSE & UX Upgrades
+- **Timestamp:** 2026-12-08 12:23 (+01:00)
+- **Phase:** Post-M5 Product & Usability Expansion
+- **Prompt (verbatim):**
+  > based on the original requirement documentation, what other features and changes should be made to make the service better and more usable. come up with questions that I can answer if needed.
+- **User Decisions (Interactive Q&A):**
+  - Selected **all 3 tracks**: (1) Quick UX wins (region filter, rule templates/clone, channel health & delete guard, inbox search/unread, Admin All Rules + Retry All + CSV export), (2) Live keyless feeds for Breaking News & Markets + scheduled auto-poll + SSE live updates, (3) Multi-user demo isolation + lightweight demo login screen with pre-filled credentials.
+  - Confirmed **100% keyless & deterministic** data sources (no required API keys).
+- **AI Output Summary:**
+  - Ran empirical preflight check (`docs/ai-process/scratch/preflight-live-feeds.cjs`) confirming HTTP 200 on BBC World RSS (`194ms`), CoinGecko Markets (`387ms`), and Binance 24hr ticker (`482ms`).
+  - Extended `@world-alert/shared` and `apps/api`: added SQLite `users`/`sessions` + safe additive migrations (`region_filter`, `read_at`), seeded 3 isolated demo accounts (`Alex Rivera`, `Maya Chen`, `Ops Admin`), implemented `AuthModule` + Bearer token guards (enforcing `403` on `/api/admin/*` for subscribers), built `BbcNewsSourceService`, `MarketsSourceService` (CoinGecko + Binance fallback), `RealtimeService` (`GET /api/events/stream` SSE), scheduled auto-polling, region matching, channel health metrics, inbox read/mark-all-read, Admin cross-user rule toggling, and bulk `retry-all`.
+  - Built `/login` with pre-filled credentials + 1-click demo persona cards, HTTP `authInterceptor`, `authGuard`/`adminGuard`/`guestGuard`, sidebar persona switcher & sign-out, live `EventSource` stream integration, and all UX upgrades across Rules, Channels, Inbox, and Admin Console. Added `ADR-005` and verified via Jest (`22/22`), Karma (`19/19`), live API E2E script (`verify-v2-e2e.cjs`), and login UI screenshot (`00-demo-login.png`).
+
+
 
 
 

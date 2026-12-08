@@ -3,54 +3,89 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AppStateService } from '@/core/services/app-state.service';
+import { AuthService } from '@/core/services/auth.service';
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
 
-describe('AppComponent & Routing', () => {
+describe('AppComponent, Auth Guards & Routing', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
-  it('renders the WorldPulse left sidebar workspace and navigation links', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('redirects unauthenticated visitors to /login with redirect query param', async () => {
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    await router.navigateByUrl('/channels');
+    expect(router.url).toBe('/login?redirect=%2Fchannels');
+  });
+
+  it('blocks non-admin subscribers from /admin and renders user sidebar links', async () => {
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    auth.persistSession('tok-alex', {
+      id: 'user-demo-1',
+      email: 'alex@worldpulse.dev',
+      name: 'Alex Rivera',
+      title: 'Risk & Seismic Analyst',
+      role: 'user',
+      initials: 'AR',
+    });
+
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('WorldPulse');
-    expect(compiled.textContent).toContain('Alert Rules');
-    expect(compiled.textContent).toContain('Notification Inbox');
-    expect(compiled.textContent).toContain('Channels');
-    expect(compiled.textContent).toContain('Admin Console');
 
+    expect(compiled.textContent).toContain('WorldPulse');
+    expect(compiled.textContent).toContain('Alex Rivera');
     const hrefs = Array.from(compiled.querySelectorAll('aside nav a')).map((a) =>
       a.getAttribute('href'),
     );
-    expect(hrefs).toEqual(['/rules', '/inbox', '/events', '/channels', '/admin']);
+    expect(hrefs).toEqual(['/rules', '/inbox', '/events', '/channels']);
+
+    await router.navigateByUrl('/admin');
+    expect(router.url).toBe('/rules');
   });
 
-  it('redirects root path to /rules and syncs activeSection/role across all page routes', async () => {
+  it('allows Ops Admin into /admin and syncs activeSection across all 5 routes', async () => {
+    const auth = TestBed.inject(AuthService);
     const router = TestBed.inject(Router);
     const state = TestBed.inject(AppStateService);
+
+    auth.persistSession('tok-admin', {
+      id: 'user-admin-1',
+      email: 'admin@worldpulse.dev',
+      name: 'Ops Admin',
+      title: 'Platform Operations',
+      role: 'admin',
+      initials: 'OP',
+    });
+
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
 
-    await router.navigateByUrl('/');
-    expect(router.url).toBe('/rules');
-    expect(state.activeSection()).toBe('rules');
-    expect(state.role()).toBe('user');
+    const hrefs = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('aside nav a'),
+    ).map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/rules', '/inbox', '/events', '/channels', '/admin']);
 
-    for (const path of ['inbox', 'events', 'channels', 'admin'] as const) {
+    for (const path of ['rules', 'inbox', 'events', 'channels', 'admin'] as const) {
       await router.navigateByUrl(`/${path}`);
       fixture.detectChanges();
       expect(router.url).toBe(`/${path}`);
       expect(state.activeSection()).toBe(path);
-      expect(state.role()).toBe(path === 'admin' ? 'admin' : 'user');
     }
 
     await router.navigateByUrl('/unknown-section');
     expect(router.url).toBe('/rules');
-    expect(state.activeSection()).toBe('rules');
   });
 });

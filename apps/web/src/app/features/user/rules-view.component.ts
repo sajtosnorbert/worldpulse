@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBell,
+  lucideCopy,
   lucideFlaskConical,
   lucideHash,
   lucideMail,
@@ -18,6 +19,7 @@ import {
   lucidePlus,
   lucideRefreshCw,
   lucideSearch,
+  lucideSparkles,
   lucideWebhook,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
@@ -81,6 +83,7 @@ import {
   viewProviders: [
     provideIcons({
       lucideBell,
+      lucideCopy,
       lucideFlaskConical,
       lucideHash,
       lucideMail,
@@ -88,6 +91,7 @@ import {
       lucidePlus,
       lucideRefreshCw,
       lucideSearch,
+      lucideSparkles,
       lucideWebhook,
     }),
   ],
@@ -205,6 +209,12 @@ import {
                   }
                   <span class="text-border">·</span>
                   <span class="tabular-nums">{{ rule.cooldownMinutes }}m cooldown</span>
+                  @if (rule.regionFilter) {
+                    <span class="text-border">·</span>
+                    <span class="text-emerald-600 dark:text-emerald-400">
+                      region: {{ rule.regionFilter }}
+                    </span>
+                  }
                   @if (rule.keywords.length > 0) {
                     <span class="text-border">·</span>
                     <span class="truncate text-foreground/80">
@@ -247,6 +257,19 @@ import {
                   >
                     <span class="sr-only">Toggle {{ rule.name }}</span>
                   </z-switch>
+
+                  <button
+                    z-button
+                    type="button"
+                    zType="ghost"
+                    zSize="icon-sm"
+                    [attr.aria-label]="'Duplicate ' + rule.name"
+                    title="Duplicate rule"
+                    (click)="openCloneDrawer(rule)"
+                    class="text-muted-foreground hover:text-foreground"
+                  >
+                    <ng-icon name="lucideCopy" class="size-3.5" />
+                  </button>
 
                   <button
                     z-button
@@ -296,6 +319,29 @@ import {
           <z-alert zType="destructive" zTitle="Validation Error" [zDescription]="formError()!" />
         }
 
+        <!-- 1-Click Quick-Start Rule Templates (New Rule only) -->
+        @if (!editingRuleId()) {
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <ng-icon name="lucideSparkles" class="size-3 text-sky-500" />
+              <span>Quick Templates</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (tpl of ruleTemplates; track tpl.label) {
+                <button
+                  z-button
+                  type="button"
+                  zType="outline"
+                  zSize="xs"
+                  (click)="applyTemplate(tpl)"
+                >
+                  {{ tpl.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
         <!-- Natural-Language Rule Formula Banner -->
         <div class="rounded-lg border border-border bg-surface-subtle px-4 py-3 font-mono text-xs leading-relaxed text-foreground">
           <span class="text-muted-foreground">WHEN</span>
@@ -306,6 +352,12 @@ import {
           <span class="mx-1.5 rounded bg-secondary px-1.5 py-0.5 font-semibold uppercase text-sky-600 dark:text-sky-400">
             ≥ {{ draft().minSeverity }}
           </span>
+          @if (draft().regionFilter) {
+            <span class="text-muted-foreground">IN</span>
+            <span class="mx-1.5 rounded bg-secondary px-1.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
+              {{ draft().regionFilter }}
+            </span>
+          }
           @if (draft().metricField && draft().metricMinValue !== null) {
             <span class="text-muted-foreground">AND</span>
             <span class="mx-1.5 rounded bg-secondary px-1.5 py-0.5 font-semibold text-foreground">
@@ -393,6 +445,22 @@ import {
               }
             </div>
           </fieldset>
+        </div>
+
+        <!-- Region Filter (Zard Input) -->
+        <div class="space-y-1.5">
+          <label for="region-filter" class="block text-xs font-medium text-foreground">
+            Region / Location Filter <span class="font-normal text-muted-foreground">(optional · e.g. Japan, Europe, EMEA, Pacific)</span>
+          </label>
+          <input
+            z-input
+            id="region-filter"
+            name="regionFilter"
+            type="text"
+            placeholder="Leave empty for worldwide events"
+            [value]="draft().regionFilter ?? ''"
+            (input)="patchDraft({ regionFilter: $any($event.target).value || null }, true)"
+          />
         </div>
 
         <!-- Keywords (Zard Input + Button) -->
@@ -652,6 +720,51 @@ export class RulesViewComponent implements OnDestroy {
   protected readonly categoryFilterOptions = CATEGORY_FILTER_OPTIONS;
   protected readonly severityOptions: readonly EventSeverity[] = EVENT_SEVERITIES;
 
+  protected readonly ruleTemplates: ReadonlyArray<{
+    label: string;
+    patch: Partial<Required<CreateAlertRuleDto>>;
+  }> = [
+    {
+      label: 'Pacific M5.5+ Tsunami Watch',
+      patch: {
+        name: 'Pacific M5.5+ Tsunami Watch',
+        category: 'natural_disaster',
+        minSeverity: 'high',
+        regionFilter: 'Pacific',
+        keywords: ['tsunami', 'earthquake'],
+        metricField: 'magnitude',
+        metricMinValue: 5.5,
+        cooldownMinutes: 15,
+      },
+    },
+    {
+      label: 'Market Crash ±5%',
+      patch: {
+        name: 'Major Market Swing (±5%+)',
+        category: 'market_movement',
+        minSeverity: 'high',
+        regionFilter: null,
+        keywords: ['BTC', 'ETH', 'NVDA', 'S&P'],
+        metricField: 'percentChange',
+        metricMinValue: 5.0,
+        cooldownMinutes: 20,
+      },
+    },
+    {
+      label: 'Critical Global Outage',
+      patch: {
+        name: 'Critical Global Infra Outage',
+        category: 'breaking_news',
+        minSeverity: 'critical',
+        regionFilter: null,
+        keywords: ['outage', 'blackout', 'emergency', 'cyber'],
+        metricField: null,
+        metricMinValue: null,
+        cooldownMinutes: 10,
+      },
+    },
+  ];
+
   protected readonly filteredRules = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
     const cat = this.categoryFilter();
@@ -660,6 +773,7 @@ export class RulesViewComponent implements OnDestroy {
       if (!q) return true;
       return (
         rule.name.toLowerCase().includes(q) ||
+        (rule.regionFilter ?? '').toLowerCase().includes(q) ||
         rule.keywords.some((k) => k.toLowerCase().includes(q))
       );
     });
@@ -711,6 +825,7 @@ export class RulesViewComponent implements OnDestroy {
       category: rule.category,
       minSeverity: rule.minSeverity,
       keywords: [...rule.keywords],
+      regionFilter: rule.regionFilter ?? null,
       metricField: rule.metricField,
       metricMinValue: rule.metricMinValue,
       cooldownMinutes: rule.cooldownMinutes,
@@ -719,6 +834,31 @@ export class RulesViewComponent implements OnDestroy {
     });
     this.drawerOpen.set(true);
     void this.runDryRunPreview();
+  }
+
+  protected openCloneDrawer(rule: AlertRule): void {
+    this.editingRuleId.set(null);
+    this.formError.set(null);
+    this.previewResult.set(null);
+    this.keywordInput.set('');
+    this.draft.set({
+      name: `${rule.name} (Copy)`,
+      category: rule.category,
+      minSeverity: rule.minSeverity,
+      keywords: [...rule.keywords],
+      regionFilter: rule.regionFilter ?? null,
+      metricField: rule.metricField,
+      metricMinValue: rule.metricMinValue,
+      cooldownMinutes: rule.cooldownMinutes,
+      channelIds: [...rule.channelIds],
+      isActive: true,
+    });
+    this.drawerOpen.set(true);
+    void this.runDryRunPreview();
+  }
+
+  protected applyTemplate(tpl: { label: string; patch: Partial<Required<CreateAlertRuleDto>> }): void {
+    this.patchDraft(tpl.patch, true);
   }
 
   protected closeDrawer(): void {
@@ -818,6 +958,7 @@ export class RulesViewComponent implements OnDestroy {
           category: d.category,
           minSeverity: d.minSeverity,
           keywords: d.keywords,
+          regionFilter: d.regionFilter,
           metricField: d.metricField,
           metricMinValue: d.metricMinValue,
         }),
@@ -888,6 +1029,7 @@ export class RulesViewComponent implements OnDestroy {
       category: 'natural_disaster',
       minSeverity: 'medium',
       keywords: [],
+      regionFilter: null,
       metricField: 'magnitude',
       metricMinValue: 5.0,
       cooldownMinutes: 15,

@@ -9,16 +9,20 @@ The application is structured as a lightweight TypeScript monorepo with a shared
 
 ```mermaid
 flowchart LR
-    subgraph Sources["Event Sources"]
-        USGS["USGS Earthquake API\n(Live Keyless GeoJSON)"]
+    subgraph Sources["Event Sources (100% Keyless)"]
+        USGS["USGS Earthquake API\n(Live GeoJSON)"]
+        BBC["BBC World News\n(Live RSS XML)"]
+        MKT["CoinGecko / Binance\n(Live 24h Markets)"]
         SIM["Event Simulator\n(News / Market / Disaster)"]
     end
 
     subgraph API["NestJS Backend (apps/api)"]
-        ING["Ingestion & Normalizer"]
+        AUTH["Demo Auth & RBAC\n(SQLite Sessions + Guards)"]
+        ING["Ingestion, Scheduler\n& Normalizers"]
         DEDUP["Event Deduplication\n(source, externalId)"]
-        MATCH["RuleMatcherService\n(Dry-Run + Live)"]
+        MATCH["RuleMatcherService\n(Category, Severity, Keywords, Region, Metric)"]
         PIPE["Delivery Pipeline\n(Cooldown + Idempotency + Retry)"]
+        SSE["RealtimeService\n(SSE /api/events/stream)"]
         REG["ChannelRegistry\n(Adapter + Config Schema)"]
         DB[("SQLite DB\n(node:sqlite)")]
     end
@@ -30,18 +34,21 @@ flowchart LR
     end
 
     subgraph UI["Angular + Zard UI (apps/web)"]
-        USER["User Workspace\n(Rule Builder + Schema Forms + Preview Inbox)"]
-        ADMIN["Admin View\n(KPIs + Simulator + Kill Switch + Audit Log)"]
+        LOGIN["Demo Login (/login)\n(Pre-filled + 1-Click Personas)"]
+        USER["User Workspace\n(/rules, /channels, /inbox, /events)"]
+        ADMIN["Admin Console (/admin)\n(KPIs + Live Feeds + Rules Oversight + Audit Log)"]
     end
 
-    USGS --> ING
-    SIM --> ING
+    USGS & BBC & MKT & SIM --> ING
     ING --> DEDUP --> DB
     DEDUP --> MATCH --> PIPE --> REG
     REG --> EM & SL & WH
     PIPE --> DB
+    PIPE --> SSE
+    LOGIN --> AUTH
     USER <--> API
     ADMIN <--> API
+    SSE -.-> USER & ADMIN
 ```
 
 ---
@@ -65,6 +72,7 @@ External/Simulated Event
    - category (exact match or 'all')
    - severity >= rule.minSeverity
    - keywords (optional case-insensitive match across title/summary/region/tags; ANY keyword matches)
+   - regionFilter (optional case-insensitive geo/location match across region/title/tags)
    - numeric metric threshold (optional: magnitude >= X or abs(percentChange) >= X)
   │
   ▼

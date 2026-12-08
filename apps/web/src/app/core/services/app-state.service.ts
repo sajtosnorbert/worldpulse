@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import type {
@@ -6,11 +6,14 @@ import type {
   AlertRule,
   ChannelTypeWithStatus,
   DeliveryRecord,
+  DemoAccountHint,
+  RealtimeUpdateEvent,
   SimulatorPreset,
   UserChannel,
   WorldEvent,
 } from '@world-alert/shared';
 import { AlertApiService } from './alert-api.service';
+import { AuthService } from './auth.service';
 
 export type WorkspaceRole = 'user' | 'admin';
 export type UserTab = 'rules' | 'channels' | 'inbox' | 'events';
@@ -38,16 +41,17 @@ export interface ToastMessage {
 }
 
 @Injectable({ providedIn: 'root' })
-export class AppStateService {
+export class AppStateService implements OnDestroy {
   private readonly api = inject(AlertApiService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router, { optional: true });
   private toastSeq = 0;
+  private eventSource: EventSource | null = null;
+  private sseRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly _activeSection = signal<NavSection>(this.readInitialSection());
   readonly activeSection = this._activeSection.asReadonly();
-  readonly role = computed<WorkspaceRole>(() =>
-    this._activeSection() === 'admin' ? 'admin' : 'user',
-  );
+  readonly role = computed<WorkspaceRole>(() => this.auth.user()?.role ?? 'user');
   readonly activeUserTab = computed<UserTab>(() => {
     const sec = this._activeSection();
     return sec === 'admin' ? 'rules' : sec;
@@ -58,6 +62,7 @@ export class AppStateService {
   readonly loading = signal(false);
   readonly initialized = signal(false);
   readonly loadError = signal<string | null>(null);
+  readonly sseConnected = signal(false);
 
   readonly channelTypes = signal<ChannelTypeWithStatus[]>([]);
   readonly channels = signal<UserChannel[]>([]);
@@ -68,10 +73,12 @@ export class AppStateService {
 
   readonly adminOverview = signal<AdminOverview | null>(null);
   readonly adminDeliveries = signal<DeliveryRecord[]>([]);
+  readonly adminRules = signal<AlertRule[]>([]);
 
   readonly toasts = signal<ToastMessage[]>([]);
 
   readonly activeRuleCount = computed(() => this.rules().filter((r) => r.isActive).length);
+  readonly unreadInboxCount = computed(() => this.deliveries().filter((d) => !d.readAt).length);
   readonly failedDeliveryCount = computed(
     () => this.adminDeliveries().filter((d) => d.status === 'failed').length,
   );
@@ -86,6 +93,10 @@ export class AppStateService {
         this._activeSection.set(parseSectionFromUrl(e.urlAfterRedirects));
         this.mobileNavOpen.set(false);
       });
+  }
+
+  ngOnDestroy(): void {
+    this.disconnectRealtime();
   }
 
   navigateTo(section: NavSection): void {
@@ -107,21 +118,119 @@ export class AppStateService {
     }
   }
 
-  async refreshAll(): Promise<void> {
-    this.loading.set(true);
+  resetForAccountSwitch(): void {
+    this.initialized.set(false);
     this.loadError.set(null);
+    this.channels.set([]);
+    this.rules.set([]);
+    this.deliveries.set([]);
+    this.adminOverview.set(null);
+    this.adminDeliveries.set([]);
+    this.adminRules.set([]);
+  }
+
+  async switchAccount(acc: DemoAccountHint): Promise<void> {
     try {
-      const [channelTypes, channels, rules, events, deliveries, presets, overview, adminDeliveries] =
-        await Promise.all([
-          firstValueFrom(this.api.getChannelTypes()),
-          firstValueFrom(this.api.getChannels()),
-          firstValueFrom(this.api.getRules()),
-          firstValueFrom(this.api.getEvents()),
-          firstValueFrom(this.api.getUserDeliveries()),
-          firstValueFrom(this.api.getSimulatorPresets()),
-          firstValueFrom(this.api.getAdminOverview()),
-          firstValueFrom(this.api.getAdminDeliveries()),
-        ]);
+      this.disconnectRealtime();
+      const res = await this.auth.login(acc.email, acc.password);
+      this.resetForAccountSwitch();
+      const target = res.user.role === 'admin' ? '/admin' : '/rules';
+      await this.router?.navigateByUrl(target);
+      await this.refreshAll();
+      this.connectRealtime();
+      this.notify('info', `Switched to ${res.user.name} (${res.user.role}).`);
+    } catch {
+      this.notify('error', `Could not switch to ${acc.name}.`);
+    }
+  }
+
+  async signOut(): Promise<void> {
+    this.disconnectRealtime();
+    this.resetForAccountSwitch();
+    await this.auth.logout(true);
+  }
+
+  connectRealtime(): void {
+    if (typeof EventSource === 'undefined' || !this.auth.isAuthenticated() || this.eventSource) {
+      return;
+    }
+
+    try {
+      const es = new EventSource('/api/events/stream');
+      this.eventSource = es;
+
+      es.onopen = () => {
+        this.sseConnected.set(true);
+      };
+
+      es.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data) as RealtimeUpdateEvent;
+          if (payload.type === 'heartbeat') return;
+          this.scheduleRealtimeRefresh();
+        } catch {
+          // ignore malformed SSE frames
+        }
+      };
+
+      es.onerror = () => {
+        this.sseConnected.set(false);
+      };
+    } catch {
+      this.sseConnected.set(false);
+    }
+  }
+
+  disconnectRealtime(): void {
+    if (this.sseRefreshTimer) {
+      clearTimeout(this.sseRefreshTimer);
+      this.sseRefreshTimer = null;
+    }
+    if (this.eventSource) {
+      this.eventSource.close();
+      this.eventSource = null;
+    }
+    this.sseConnected.set(false);
+  }
+
+  private scheduleRealtimeRefresh(): void {
+    if (this.sseRefreshTimer) clearTimeout(this.sseRefreshTimer);
+    this.sseRefreshTimer = setTimeout(() => {
+      if (this.auth.isAuthenticated()) {
+        void this.refreshAll({ silent: true });
+      }
+    }, 350);
+  }
+
+  async refreshAll(options?: { silent?: boolean }): Promise<void> {
+    if (!this.auth.isAuthenticated()) return;
+
+    if (!options?.silent) {
+      this.loading.set(true);
+      this.loadError.set(null);
+    }
+
+    try {
+      const isAdmin = this.auth.isAdmin();
+      const baseRequests = Promise.all([
+        firstValueFrom(this.api.getChannelTypes()),
+        firstValueFrom(this.api.getChannels()),
+        firstValueFrom(this.api.getRules()),
+        firstValueFrom(this.api.getEvents()),
+        firstValueFrom(this.api.getUserDeliveries()),
+        firstValueFrom(this.api.getSimulatorPresets()),
+      ]);
+
+      const adminRequests = isAdmin
+        ? Promise.all([
+            firstValueFrom(this.api.getAdminOverview()),
+            firstValueFrom(this.api.getAdminDeliveries()),
+            firstValueFrom(this.api.getAdminRules()),
+          ])
+        : Promise.resolve<[AdminOverview | null, DeliveryRecord[], AlertRule[]]>([null, [], []]);
+
+      const [[channelTypes, channels, rules, events, deliveries, presets], [overview, adminDeliveries, adminRules]] =
+        await Promise.all([baseRequests, adminRequests]);
 
       this.channelTypes.set(channelTypes);
       this.channels.set(channels);
@@ -131,14 +240,24 @@ export class AppStateService {
       this.presets.set(presets);
       this.adminOverview.set(overview);
       this.adminDeliveries.set(adminDeliveries);
-    } catch (err) {
-      this.loadError.set(
-        err instanceof Error
-          ? err.message
-          : 'Could not reach the WorldPulse API on port 3000.',
-      );
+      this.adminRules.set(adminRules);
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        await this.signOut();
+        return;
+      }
+      if (!options?.silent) {
+        this.loadError.set(
+          err instanceof Error
+            ? err.message
+            : 'Could not reach the WorldPulse API on port 3000.',
+        );
+      }
     } finally {
-      this.loading.set(false);
+      if (!options?.silent) {
+        this.loading.set(false);
+      }
       this.initialized.set(true);
     }
   }

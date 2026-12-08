@@ -231,6 +231,15 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Root Cause:** Tailwind CSS v4 intentionally changed `button` preflight from `cursor: pointer` to `cursor: default`, and Zard UI's generated `select.variants.ts` explicitly applied `cursor-default` on `selectItemVariants` and `selectScrollButtonVariants` (which overrides `@layer base` rules).
 - **Fix & Verification:** Added a comprehensive `@layer base` pointer rule in `apps/web/src/styles.css` for enabled native/ARIA interactive elements, replaced `cursor-default` with `cursor-pointer` in `select.variants.ts`, added explicit `cursor-pointer` on `button.variants.ts`, `selectTriggerVariants`, switch labels, boolean field labels, and mobile backdrop. Verified live in Chrome (`get_css_styles` confirmed `cursor: pointer` across buttons, switches, selects, select options, segmented controls, sidebar links, and simulator cards) and ran `npm run build:web && npm run test:web`.
 
+### CV-028 — Empirical Preflight, Safe SQLite Additive Migrations & Multi-User RBAC Verification
+- **Phase:** Post-M5 Product & Usability Expansion
+- **Checks & Safeguards Applied:**
+  1. **Live keyless feed preflight (`docs/ai-process/scratch/preflight-live-feeds.cjs`):** Tested candidate feeds before writing code (`BBC_WORLD_RSS` HTTP 200 in `194ms`, `COINGECKO_MARKETS` HTTP 200 in `387ms`, `BINANCE_24H` HTTP 200 in `482ms`) and wired CoinGecko → Binance automatic fallback so rate limits never break the Markets feed.
+  2. **Non-destructive SQLite schema upgrade:** Because reviewers or existing local instances already have `data/world-alerts.sqlite`, added `ensureColumn()` (`PRAGMA table_info` + `ALTER TABLE ADD COLUMN`) for `alert_rules.region_filter` and `deliveries.read_at`, plus idempotent per-user seeding so Maya Chen's workspace seeds automatically without wiping Alex's existing rows.
+  3. **Live API E2E verification (`docs/ai-process/scratch/verify-v2-e2e.cjs`):** Verified real HTTP requests against port 3000: all 3 logins (`201`), strict per-user rule & channel isolation, `403 Forbidden` when Alex calls `/api/admin/overview`, live BBC RSS poll (`10` real headlines ingested), live Markets poll (`5` snapshots ingested, `2` alerts dispatched), and Admin cross-user rule inventory (`Alex Rivera` + `Maya Chen`).
+  4. **Build & Test Suites:** `npm run test:api` (**22/22** Jest tests pass), `npm run test:web` (**19/19** Karma tests pass), `npm run build:web` (**491.39 kB** initial total, within 500 kB budget with 6 lazy chunks including `/login`).
+
+
 
 
 

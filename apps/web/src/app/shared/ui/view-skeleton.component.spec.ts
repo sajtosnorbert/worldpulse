@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { AppComponent } from '@/app.component';
 import { routes } from '@/app.routes';
 import { AppStateService } from '@/core/services/app-state.service';
+import { AuthService } from '@/core/services/auth.service';
 import { AdminViewComponent } from '@/features/admin/admin-view.component';
 import { ChannelsViewComponent } from '@/features/user/channels-view.component';
 import { EventsFeedComponent } from '@/features/user/events-feed.component';
@@ -56,6 +57,7 @@ function seedState(state: AppStateService): void {
       category: 'natural_disaster',
       minSeverity: 'high',
       keywords: ['pacific'],
+      regionFilter: null,
       metricField: 'magnitude',
       metricMinValue: 5.0,
       cooldownMinutes: 15,
@@ -121,6 +123,12 @@ function seedState(state: AppStateService): void {
     },
     channelSettings: state.channelTypes(),
     recentSourceRuns: [],
+    autoPoll: {
+      enabled: false,
+      intervalSeconds: 120,
+      lastRunAt: null,
+      sources: [],
+    },
   });
 }
 
@@ -167,6 +175,15 @@ describe('AppViewSkeletonComponent & Loading Placeholders', () => {
   }
 
   it('shows z-skeleton placeholders in sidebar counters before initialization and swaps to counts after', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.persistSession('tok-test', {
+      id: 'user-demo-1',
+      email: 'alex@worldpulse.dev',
+      name: 'Alex Rivera',
+      title: 'Risk & Seismic Analyst',
+      role: 'user',
+      initials: 'AR',
+    });
     const state = TestBed.inject(AppStateService);
     const fixture = TestBed.createComponent(AppComponent);
     state.initialized.set(false);
@@ -181,6 +198,7 @@ describe('AppViewSkeletonComponent & Loading Placeholders', () => {
 
     expect(aside.querySelectorAll('z-skeleton').length).toBe(0);
     expect(aside.textContent).toContain('1 active');
+    auth.clearSession();
   });
 
   const viewCases: Array<{
