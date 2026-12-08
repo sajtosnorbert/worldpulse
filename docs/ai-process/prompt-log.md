@@ -172,6 +172,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - **Backend (`apps/api`):** Extracted `database/row-mappers.ts` (removed 3 duplicated `WorldEventRow` mappers + 2 `SourceRunRow` mappers), extracted `DELIVERY_JOIN_SELECT` and `recordSuppressedDelivery()` in `DeliveriesService`, extracted `prepareRuleParams()` in `RulesService`, extracted `validateDeliveryMode()` across all 3 channel adapters, extracted `assertValidConfig()` in `ChannelsService`, and replaced a hardcoded `slack`/`webhook` format ternary in `sendTestNotification()` with `adapter.renderPreview(...)`.
   - **Frontend (`apps/web`):** Removed unused `shared/components/card/`, extracted `ui-helpers.ts` (`getChannelIcon`, `extractSingleSelectValue`, `CATEGORY_FILTER_OPTIONS`, `formatCategoryLabel`, `severityAccentBarClass`), created reusable `AppSegmentedControlComponent` (used in 3 views) and `AppConfirmDeleteComponent` (used in 2 views), simplified `AlertApiService` with `buildFilterParams()`, and removed dead close handlers.
 
+---
+
+## Prompt #013 — Zard UI Skeleton Placeholders & Zero-Layout-Shift Verification
+- **Timestamp:** 2026-12-08 11:32 (+01:00)
+- **Phase:** Post-M5 Loading UX & CLS Hardening
+- **Prompt (verbatim):**
+  > use the zard placeholder component where applicable, check that replacing the placeholder won't make layout shift, jumps
+- **Intent:** Adopt Zard UI's `<z-skeleton>` across all deferred views, initial data fetches, sidebar counters, and async dry-run preview states while guaranteeing zero layout shift (CLS) and no empty-state flashes when real content replaces placeholders.
+- **AI Output Summary:**
+  - Installed `skeleton` (`ZardSkeletonComponent`) via `zard-cli` and added `AppStateService.initialized` so initial load displays geometry-matched skeletons instead of briefly flashing `<z-empty>` or collapsing Admin's telemetry strip.
+  - Built `AppViewSkeletonComponent` (`<app-view-skeleton variant="rules | channels | inbox | events | admin" />`) matching exact header (`44px`), button (`h-7`), search (`h-8`), segmented-control (`h-[30px]`), and row/panel `min-h-[...]` geometry; wired into every `@defer @placeholder` block and pre-init branch across all 5 views, sidebar nav counters, sidebar status pill, and the Rule Builder's `min-h-[136px]` Live Dry-Run Preview.
+  - Verified live in Chrome DevTools Performance Trace under both **No Throttling** and **Slow 3G** (`CLS = 0.0000`, `0px` vertical shift on all 5 views), fixed a `Sync` button micro-shift (spinning `lucideRefreshCw` in-place instead of prepending a second spinner via `[zLoading]`), boosted active-tab skeleton contrast in Light Mode, and replaced `<label for>` on custom `<z-select>` elements with `aria-labelledby`. Added 11 new Karma unit tests (16/16 passing).
+
+
 
 
 

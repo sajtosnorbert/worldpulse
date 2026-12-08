@@ -5,6 +5,7 @@ import { AppStateService } from '@/core/services/app-state.service';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
+import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 import {
   CATEGORY_FILTER_OPTIONS,
   formatCategoryLabel,
@@ -14,10 +15,19 @@ import {
 @Component({
   selector: 'app-events-feed',
   standalone: true,
-  imports: [DatePipe, AppBadgeComponent, AppSegmentedControlComponent, SeverityBadgeComponent],
+  imports: [
+    DatePipe,
+    AppBadgeComponent,
+    AppSegmentedControlComponent,
+    AppViewSkeletonComponent,
+    SeverityBadgeComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    @if (!state.initialized()) {
+      <app-view-skeleton variant="events" />
+    } @else {
+      <div class="space-y-5">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 class="text-lg font-semibold tracking-tight text-foreground">World Events</h2>
@@ -36,7 +46,7 @@ import {
 
       <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         @for (ev of filteredEvents(); track ev.id) {
-          <article class="relative flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-surface-subtle/60 sm:flex-row sm:items-start sm:justify-between">
+          <article class="relative flex min-h-[104px] flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-surface-subtle/60 sm:flex-row sm:items-start sm:justify-between">
             <span
               class="absolute inset-y-2 left-0 w-[3px] rounded-r-full"
               [class]="accentBar(ev.severity)"
@@ -102,7 +112,8 @@ import {
           </article>
         }
       </div>
-    </div>
+      </div>
+    }
   `,
 })
 export class EventsFeedComponent {

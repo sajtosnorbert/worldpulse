@@ -34,6 +34,7 @@ export class AppStateService {
   readonly mobileNavOpen = signal(false);
 
   readonly loading = signal(false);
+  readonly initialized = signal(false);
   readonly loadError = signal<string | null>(null);
 
   readonly channelTypes = signal<ChannelTypeWithStatus[]>([]);
@@ -115,6 +116,7 @@ export class AppStateService {
       );
     } finally {
       this.loading.set(false);
+      this.initialized.set(true);
     }
   }
 

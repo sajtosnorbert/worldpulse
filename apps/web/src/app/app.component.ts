@@ -22,6 +22,8 @@ import { InboxViewComponent } from '@/features/user/inbox-view.component';
 import { RulesViewComponent } from '@/features/user/rules-view.component';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardSkeletonComponent } from '@/shared/components/skeleton';
+import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
 interface NavItem {
   id: NavSection;
@@ -36,6 +38,8 @@ interface NavItem {
     NgIcon,
     ZardButtonComponent,
     ZardAlertComponent,
+    ZardSkeletonComponent,
+    AppViewSkeletonComponent,
     RulesViewComponent,
     ChannelsViewComponent,
     InboxViewComponent,
@@ -123,11 +127,19 @@ interface NavItem {
                   />
                   <span>{{ item.label }}</span>
                 </span>
-                @if (sectionCount(item.id); as count) {
-                  <span class="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {{ count }}
-                  </span>
-                }
+                <span class="flex h-4 min-w-6 items-center justify-end">
+                  @if (!state.initialized()) {
+                    <z-skeleton
+                      [class]="state.activeSection() === item.id ? 'h-3 w-4 bg-foreground/15' : 'h-3 w-4'"
+                    />
+                  } @else {
+                    @if (sectionCount(item.id); as count) {
+                      <span class="font-mono text-[11px] leading-none tabular-nums text-muted-foreground">
+                        {{ count }}
+                      </span>
+                    }
+                  }
+                </span>
               </button>
             }
           </div>
@@ -157,11 +169,19 @@ interface NavItem {
                   />
                   <span>{{ item.label }}</span>
                 </span>
-                @if (sectionCount(item.id); as count) {
-                  <span class="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {{ count }}
-                  </span>
-                }
+                <span class="flex h-4 min-w-6 items-center justify-end">
+                  @if (!state.initialized()) {
+                    <z-skeleton
+                      [class]="state.activeSection() === item.id ? 'h-3 w-4 bg-foreground/15' : 'h-3 w-4'"
+                    />
+                  } @else {
+                    @if (sectionCount(item.id); as count) {
+                      <span class="font-mono text-[11px] leading-none tabular-nums text-muted-foreground">
+                        {{ count }}
+                      </span>
+                    }
+                  }
+                </span>
               </button>
             }
           </div>
@@ -210,8 +230,12 @@ interface NavItem {
               </span>
               Pipeline Online
             </span>
-            <span class="font-mono text-[10px] tabular-nums text-muted-foreground">
-              {{ state.activeRuleCount() }} active
+            <span class="flex h-4 min-w-12 items-center justify-end font-mono text-[10px] leading-none tabular-nums text-muted-foreground">
+              @if (!state.initialized()) {
+                <z-skeleton class="h-3 w-11" />
+              } @else {
+                {{ state.activeRuleCount() }} active
+              }
             </span>
           </div>
 
@@ -271,10 +295,14 @@ interface NavItem {
               zType="ghost"
               zSize="sm"
               (click)="state.refreshAll()"
-              [zLoading]="state.loading()"
+              [disabled]="state.loading()"
               class="text-muted-foreground hover:text-foreground"
             >
-              <ng-icon name="lucideRefreshCw" class="size-3.5" />
+              <ng-icon
+                name="lucideRefreshCw"
+                class="size-3.5"
+                [class.animate-spin]="state.loading()"
+              />
               <span class="hidden sm:inline">Sync</span>
             </button>
           </div>
@@ -300,45 +328,35 @@ interface NavItem {
               @defer {
                 <app-rules-view />
               } @placeholder {
-                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                  Loading alert rules...
-                </div>
+                <app-view-skeleton variant="rules" />
               }
             }
             @case ('channels') {
               @defer {
                 <app-channels-view />
               } @placeholder {
-                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                  Loading channels...
-                </div>
+                <app-view-skeleton variant="channels" />
               }
             }
             @case ('inbox') {
               @defer {
                 <app-inbox-view />
               } @placeholder {
-                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                  Loading notification inbox...
-                </div>
+                <app-view-skeleton variant="inbox" />
               }
             }
             @case ('events') {
               @defer {
                 <app-events-feed />
               } @placeholder {
-                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                  Loading world events...
-                </div>
+                <app-view-skeleton variant="events" />
               }
             }
             @case ('admin') {
               @defer {
                 <app-admin-view />
               } @placeholder {
-                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                  Loading operations console...
-                </div>
+                <app-view-skeleton variant="admin" />
               }
             }
           }

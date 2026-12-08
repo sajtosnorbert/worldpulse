@@ -8,6 +8,7 @@ import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.c
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 import type { FilterOption } from '@/shared/ui/ui-helpers';
+import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
 @Component({
   selector: 'app-inbox-view',
@@ -17,13 +18,17 @@ import type { FilterOption } from '@/shared/ui/ui-helpers';
     ZardEmptyComponent,
     AppBadgeComponent,
     AppSegmentedControlComponent,
+    AppViewSkeletonComponent,
     DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    @if (!state.initialized()) {
+      <app-view-skeleton variant="inbox" />
+    } @else {
+      <div class="space-y-5">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 class="text-lg font-semibold tracking-tight text-foreground">Notification Inbox</h2>
@@ -57,7 +62,7 @@ import type { FilterOption } from '@/shared/ui/ui-helpers';
               <button
                 type="button"
                 (click)="selectedId.set(item.id)"
-                class="relative w-full px-4 py-3.5 text-left transition-colors space-y-1.5"
+                class="relative min-h-[96px] w-full px-4 py-3.5 text-left transition-colors space-y-1.5"
                 [class]="
                   activeDelivery()?.id === item.id
                     ? 'bg-surface-subtle'
@@ -101,7 +106,7 @@ import type { FilterOption } from '@/shared/ui/ui-helpers';
           </div>
 
           <!-- Right Detail Inspector -->
-          <div class="p-5 lg:col-span-7">
+          <div class="min-h-[384px] p-5 lg:col-span-7">
             @if (activeDelivery(); as selected) {
               <div class="space-y-4">
                 <div class="space-y-1.5 border-b border-border pb-4">
@@ -141,7 +146,8 @@ import type { FilterOption } from '@/shared/ui/ui-helpers';
           </div>
         </div>
       }
-    </div>
+      </div>
+    }
   `,
 })
 export class InboxViewComponent {

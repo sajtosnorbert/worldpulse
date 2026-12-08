@@ -186,6 +186,18 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   3. Consolidated `getChannelIcon`, `extractSingleSelectValue`, `CATEGORY_FILTER_OPTIONS`, `formatCategoryLabel`, and `severityAccentBarClass` into `shared/ui/ui-helpers.ts`.
   4. Simplified `AlertApiService` with `buildFilterParams()` and removed unused modal close handlers superseded by `[z-dialog-close]`.
 
+### CV-023 — Zard `<z-skeleton>` Adoption, Live Chrome CLS Audit & Micro-Shift Elimination
+- **Phase:** Post-M5 Loading UX & Layout Stability
+- **Findings from Live Chrome DevTools Performance Trace (No Throttling + Slow 3G):**
+  1. **Layout-shift risks before fix:** Plain 1-line `@defer @placeholder` text boxes (~86px tall) caused a large vertical jump on hydration; uninitialized arrays briefly flashed `<z-empty>` on Rules/Inbox and omitted the 4-cell Admin telemetry strip until `refreshAll()` resolved; the Rule Builder's Live Dry-Run Preview collapsed before the first response.
+  2. **Measured after geometry-matched `<app-view-skeleton>`:** Verified **`CLS = 0.0000`** on both cold reload and Slow 3G, with **`0px` vertical shift** across all 5 views (`rules`, `channels`, `inbox`, `events`, `admin`) and stable Rule Builder preview (`min-h-[136px]` + `opacity-60` re-evaluation).
+  3. **Live trace caught 3 subtle polish issues:**
+     - `CLSCulprits` logged a micro-shift on the top-bar `Sync` button (and double-spinner inside `icon-xs` dry-run button) because `z-button[zLoading]` prepended a spinner icon next to the existing `lucideRefreshCw` icon, momentarily widening the button. Fixed by animating `lucideRefreshCw` in place (`[class.animate-spin]`) with `[disabled]`.
+     - In Light Mode, the active sidebar nav item's `<z-skeleton>` had low contrast against `bg-sidebar-accent`. Added `bg-foreground/15` on the active item's counter skeleton.
+     - Chrome DevTools flagged `<label for="...">` pointing at custom `<z-select>` elements (`metric-field`, `sim-cat`, `sim-sev`, schema selects). Switched `<z-select>` labels to `<span id="...-label">` + `aria-labelledby`.
+- **Verification:** Added `view-skeleton.component.spec.ts` covering all 5 variants, accessible `role="status"` + `aria-hidden="true"` contract, sidebar counter transitions, and zero empty-state flash across all 5 views (`16/16` Karma tests passing; initial bundle `474 kB`, well within the 500 kB budget).
+
+
 
 
 

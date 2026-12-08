@@ -39,19 +39,19 @@ import { extractSingleSelectValue } from './ui-helpers';
               </z-switch>
             </div>
           } @else {
-            <label
-              [for]="'ch-field-' + field.key"
-              class="block text-xs font-medium text-foreground"
-            >
-              {{ field.label }}
-              @if (field.required) {
-                <span class="text-rose-500" aria-hidden="true">*</span>
-              }
-            </label>
-
             @if (field.type === 'select') {
+              <span
+                [id]="'ch-field-label-' + field.key"
+                class="block text-xs font-medium text-foreground"
+              >
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="text-rose-500" aria-hidden="true">*</span>
+                }
+              </span>
               <z-select
                 [id]="'ch-field-' + field.key"
+                [attr.aria-labelledby]="'ch-field-label-' + field.key"
                 class="w-full"
                 [zValue]="getStringValue(field.key, field.defaultValue)"
                 [zInvalid]="!!errors()[field.key]"
@@ -63,6 +63,15 @@ import { extractSingleSelectValue } from './ui-helpers';
                 }
               </z-select>
             } @else {
+              <label
+                [for]="'ch-field-' + field.key"
+                class="block text-xs font-medium text-foreground"
+              >
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="text-rose-500" aria-hidden="true">*</span>
+                }
+              </label>
               <input
                 z-input
                 [id]="'ch-field-' + field.key"

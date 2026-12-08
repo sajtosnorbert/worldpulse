@@ -38,6 +38,7 @@ import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
+import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
 @Component({
   selector: 'app-admin-view',
@@ -54,6 +55,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
     ZardTableImports,
     ZardTextareaComponent,
     AppBadgeComponent,
+    AppViewSkeletonComponent,
     DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
@@ -71,7 +73,10 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6">
+    @if (!state.initialized()) {
+      <app-view-skeleton variant="admin" />
+    } @else {
+      <div class="space-y-6">
       <!-- Header -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -90,7 +95,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
       <!-- Unified Hairline Telemetry Bar -->
       @if (state.adminOverview(); as overview) {
         <div class="grid divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 sm:divide-y-0 lg:divide-x">
-          <div class="p-4 space-y-1">
+          <div class="min-h-[102px] p-4 space-y-1">
             <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Active Rules
             </div>
@@ -103,7 +108,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
             </div>
           </div>
 
-          <div class="p-4 space-y-1 sm:border-l sm:border-border lg:border-l-0">
+          <div class="min-h-[102px] p-4 space-y-1 sm:border-l sm:border-border lg:border-l-0">
             <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Events Ingested
             </div>
@@ -115,7 +120,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
             </div>
           </div>
 
-          <div class="p-4 space-y-1 sm:border-t sm:border-border lg:border-t-0">
+          <div class="min-h-[102px] p-4 space-y-1 sm:border-t sm:border-border lg:border-t-0">
             <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Success Rate
             </div>
@@ -127,7 +132,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
             </div>
           </div>
 
-          <div class="p-4 space-y-1 sm:border-l sm:border-t sm:border-border lg:border-l-0 lg:border-t-0">
+          <div class="min-h-[102px] p-4 space-y-1 sm:border-l sm:border-t sm:border-border lg:border-l-0 lg:border-t-0">
             <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Failed / Suppressed
             </div>
@@ -152,7 +157,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
       <!-- Operations Command Grid -->
       <div class="grid gap-6 lg:grid-cols-12">
         <!-- Left: Live Feed & Incident Simulator -->
-        <section class="overflow-hidden rounded-lg border border-border bg-card lg:col-span-7">
+        <section class="min-h-[308px] overflow-hidden rounded-lg border border-border bg-card lg:col-span-7">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div class="space-y-0.5">
               <div class="flex items-center gap-2">
@@ -248,9 +253,10 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
               >
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div class="space-y-1.5">
-                    <label for="sim-cat" class="block text-[11px] font-medium text-foreground">Category</label>
+                    <span id="sim-cat-label" class="block text-[11px] font-medium text-foreground">Category</span>
                     <z-select
                       id="sim-cat"
+                      aria-labelledby="sim-cat-label"
                       class="w-full"
                       zSize="sm"
                       [zValue]="customEvent().category"
@@ -262,9 +268,10 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
                     </z-select>
                   </div>
                   <div class="space-y-1.5">
-                    <label for="sim-sev" class="block text-[11px] font-medium text-foreground">Severity</label>
+                    <span id="sim-sev-label" class="block text-[11px] font-medium text-foreground">Severity</span>
                     <z-select
                       id="sim-sev"
+                      aria-labelledby="sim-sev-label"
                       class="w-full"
                       zSize="sm"
                       [zValue]="customEvent().severity"
@@ -314,7 +321,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
         </section>
 
         <!-- Right: Global Channel Kill Switches -->
-        <section class="overflow-hidden rounded-lg border border-border bg-card lg:col-span-5 flex flex-col">
+        <section class="min-h-[308px] overflow-hidden rounded-lg border border-border bg-card lg:col-span-5 flex flex-col">
           <div class="flex items-start gap-2.5 border-b border-border px-5 py-4">
             <ng-icon name="lucidePower" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div>
@@ -361,7 +368,7 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
       </div>
 
       <!-- Dense Operational Delivery Audit Log (Zard Select filters + Zard Table) -->
-      <section class="overflow-hidden rounded-lg border border-border bg-card">
+      <section class="min-h-[260px] overflow-hidden rounded-lg border border-border bg-card">
         <div class="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 id="audit-table-caption" class="text-sm font-semibold text-foreground">
@@ -482,7 +489,8 @@ import { extractSingleSelectValue } from '@/shared/ui/ui-helpers';
           </table>
         </div>
       </section>
-    </div>
+      </div>
+    }
 
     <!-- Zard UI Dialog: Delivery Payload Inspector -->
     <z-dialog

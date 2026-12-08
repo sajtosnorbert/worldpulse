@@ -40,11 +40,13 @@ import { ZardEmptyComponent } from '@/shared/components/empty';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardInputGroupImports } from '@/shared/components/input-group';
 import { ZardSelectImports } from '@/shared/components/select';
+import { ZardSkeletonComponent } from '@/shared/components/skeleton';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { AppConfirmDeleteComponent } from '@/shared/ui/confirm-delete.component';
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
+import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 import {
   CATEGORY_FILTER_OPTIONS,
   extractSingleSelectValue,
@@ -66,12 +68,14 @@ import {
     ZardInputComponent,
     ZardInputGroupImports,
     ZardSelectImports,
+    ZardSkeletonComponent,
     ZardSwitchComponent,
     ZardAlertComponent,
     ZardEmptyComponent,
     AppBadgeComponent,
     AppConfirmDeleteComponent,
     AppSegmentedControlComponent,
+    AppViewSkeletonComponent,
     SeverityBadgeComponent,
   ],
   viewProviders: [
@@ -89,7 +93,10 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    @if (!state.initialized()) {
+      <app-view-skeleton variant="rules" />
+    } @else {
+      <div class="space-y-5">
       <!-- Compact Header Row -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -160,7 +167,7 @@ import {
         <div class="overflow-hidden rounded-lg border border-border bg-card divide-y divide-border">
           @for (rule of filteredRules(); track rule.id) {
             <div
-              class="group relative flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
+              class="group relative flex min-h-[70px] flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-60]="!rule.isActive"
             >
               <span
@@ -263,7 +270,8 @@ import {
           }
         </div>
       }
-    </div>
+      </div>
+    }
 
     <!-- Zard UI Dialog: Alert Rule Builder -->
     <z-dialog
@@ -430,9 +438,10 @@ import {
         <!-- Metric Threshold (Zard Select + Zard Input) & Cooldown -->
         <div class="grid gap-3 sm:grid-cols-3">
           <div class="space-y-1.5">
-            <label for="metric-field" class="block text-xs font-medium text-foreground">Metric Filter</label>
+            <span id="metric-field-label" class="block text-xs font-medium text-foreground">Metric Filter</span>
             <z-select
               id="metric-field"
+              aria-labelledby="metric-field-label"
               class="w-full"
               [zValue]="draft().metricField ?? 'none'"
               zPlaceholder="None"
@@ -513,7 +522,7 @@ import {
 
         <!-- Auto-Updating Live Dry-Run Match Preview -->
         <div class="rounded-lg border border-border bg-surface-subtle p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex h-6 items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <ng-icon name="lucideFlaskConical" class="size-3.5 text-sky-500" />
               <span class="text-xs font-semibold text-foreground">Live Dry-Run Preview</span>
@@ -521,6 +530,8 @@ import {
                 <app-badge tone="neutral">
                   {{ preview.matchedCount }} / {{ preview.evaluatedCount }} matched
                 </app-badge>
+              } @else if (previewLoading()) {
+                <z-skeleton class="h-5 w-24" />
               }
             </div>
             <button
@@ -529,40 +540,72 @@ import {
               zType="ghost"
               zSize="icon-xs"
               aria-label="Re-evaluate dry-run preview"
-              [zLoading]="previewLoading()"
+              [disabled]="previewLoading()"
               (click)="runDryRunPreview()"
             >
-              <ng-icon name="lucideRefreshCw" class="size-3" />
+              <ng-icon
+                name="lucideRefreshCw"
+                class="size-3"
+                [class.animate-spin]="previewLoading()"
+              />
             </button>
           </div>
 
-          @if (previewResult(); as preview) {
-            @if (preview.matches.length === 0) {
-              <p class="text-xs text-muted-foreground">
-                0 recent events match these criteria. Lower severity, remove a keyword, or simulate an event in Admin Console.
-              </p>
-            } @else {
-              <ul class="scrollbar-thin space-y-2 max-h-52 overflow-y-auto pr-1">
-                @for (item of preview.matches; track item.event.id) {
-                  <li class="rounded-md border border-border bg-card p-2.5 space-y-1.5">
-                    <div class="flex items-start justify-between gap-2">
-                      <span class="text-xs font-medium text-foreground leading-snug">
-                        {{ item.event.title }}
-                      </span>
-                      <app-severity-badge [severity]="item.event.severity" />
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                      @for (reason of item.reasons; track reason) {
-                        <span class="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
-                          ✓ {{ reason }}
+          <div
+            class="min-h-[136px] transition-opacity"
+            [class.opacity-60]="previewLoading() && previewResult() !== null"
+          >
+            @if (previewResult(); as preview) {
+              @if (preview.matches.length === 0) {
+                <p class="text-xs text-muted-foreground">
+                  0 recent events match these criteria. Lower severity, remove a keyword, or simulate an event in Admin Console.
+                </p>
+              } @else {
+                <ul class="scrollbar-thin space-y-2 max-h-52 overflow-y-auto pr-1">
+                  @for (item of preview.matches; track item.event.id) {
+                    <li class="rounded-md border border-border bg-card p-2.5 space-y-1.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-medium text-foreground leading-snug">
+                          {{ item.event.title }}
                         </span>
-                      }
-                    </div>
-                  </li>
-                }
-              </ul>
+                        <app-severity-badge [severity]="item.event.severity" />
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        @for (reason of item.reasons; track reason) {
+                          <span class="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
+                            ✓ {{ reason }}
+                          </span>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            } @else if (previewLoading()) {
+              <div role="status" aria-label="Evaluating matching events" class="space-y-2">
+                <div class="space-y-2 rounded-md border border-border bg-card p-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <z-skeleton class="h-3.5 w-3/4" />
+                    <z-skeleton class="h-5 w-14" />
+                  </div>
+                  <div class="flex gap-1.5">
+                    <z-skeleton class="h-4 w-24" />
+                    <z-skeleton class="h-4 w-28" />
+                  </div>
+                </div>
+                <div class="space-y-2 rounded-md border border-border bg-card p-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <z-skeleton class="h-3.5 w-2/3" />
+                    <z-skeleton class="h-5 w-14" />
+                  </div>
+                  <div class="flex gap-1.5">
+                    <z-skeleton class="h-4 w-28" />
+                    <z-skeleton class="h-4 w-20" />
+                  </div>
+                </div>
+              </div>
             }
-          }
+          </div>
         </div>
         </form>
       </div>

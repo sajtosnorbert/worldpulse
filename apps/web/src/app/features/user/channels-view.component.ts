@@ -32,6 +32,7 @@ import { AppConfirmDeleteComponent } from '@/shared/ui/confirm-delete.component'
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.component';
 import { getChannelIcon } from '@/shared/ui/ui-helpers';
+import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
 @Component({
   selector: 'app-channels-view',
@@ -46,6 +47,7 @@ import { getChannelIcon } from '@/shared/ui/ui-helpers';
     ZardAlertComponent,
     AppBadgeComponent,
     AppConfirmDeleteComponent,
+    AppViewSkeletonComponent,
     SchemaChannelFormComponent,
     NotificationPreviewComponent,
   ],
@@ -60,7 +62,10 @@ import { getChannelIcon } from '@/shared/ui/ui-helpers';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6">
+    @if (!state.initialized()) {
+      <app-view-skeleton variant="channels" />
+    } @else {
+      <div class="space-y-6">
       <!-- Header + Quick Provider Add Bar -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -89,7 +94,7 @@ import { getChannelIcon } from '@/shared/ui/ui-helpers';
       <!-- Compact Provider Status Strip -->
       <div class="grid divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         @for (ct of state.channelTypes(); track ct.type) {
-          <div class="flex items-start justify-between gap-3 p-4">
+          <div class="flex min-h-[92px] items-start justify-between gap-3 p-4">
             <div class="space-y-1 min-w-0">
               <div class="flex items-center gap-2">
                 <ng-icon [name]="channelIcon(ct.type)" class="size-4 text-sky-500" />
@@ -117,7 +122,7 @@ import { getChannelIcon } from '@/shared/ui/ui-helpers';
         <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           @for (ch of state.channels(); track ch.id) {
             <div
-              class="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
+              class="flex min-h-[68px] flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-60]="!ch.isActive"
             >
               <div class="flex items-start gap-3 min-w-0">
@@ -183,7 +188,8 @@ import { getChannelIcon } from '@/shared/ui/ui-helpers';
           }
         </div>
       </div>
-    </div>
+      </div>
+    }
 
     <!-- Zard UI Dialog: Schema-Driven Channel Configurator -->
     <z-dialog
