@@ -345,4 +345,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Updated `DIALOG_BACKDROP_CLASSES` in `apps/web/src/app/shared/components/dialog/dialog.variants.ts` from `bg-black/10` to `bg-black/60 dark:bg-black/75` (preserving `supports-backdrop-filter:backdrop-blur-xs`), applying consistently across every declarative and service-opened Zard modal.
   - Verified live rendered backdrop in Chrome (`02-rule-builder-dryrun.png`), clean production build, and passing Karma test suite (`20/20`).
 
+---
+
+## Prompt #027 — Runtime Console & Network Error Audit
+- **Timestamp:** 2026-12-08 13:15 (+01:00)
+- **Phase:** Post-M5 Runtime Reliability Audit
+- **Prompt (verbatim):**
+  > check for runtime console errors and fix where possible.
+  > e.g.: I've got the following for notification inbox:
+  > Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+- **Intent:** Identify the root cause of the reported inbox console error and systematically audit every route and interaction in live Chrome for any app-originated console errors, uncaught exceptions, or failed network requests.
+- **AI Output Summary:**
+  - Confirmed the reported `message channel closed before a response was received` error originates from a Chrome browser extension's `chrome.runtime.onMessage` listener (not from WorldPulse's code, which emits 0 console/network errors on `/inbox` in clean Chrome).
+  - Ran a full headless Chrome CDP runtime audit (`Runtime.consoleAPICalled`, `Runtime.exceptionThrown`, `Log.entryAdded`, `Network.responseReceived`, `Network.loadingFailed`) across `/login`, `/rules`, `/inbox`, `/events`, `/channels`, `/admin`, modals, `<z-select>` dropdowns, tooltips, persona switching, and Sign Out.
+  - Caught and fixed a real `401 Unauthorized` console error during Sign Out (`CV-032`): `AuthService.logout()` previously cleared `this.token()` before invoking `POST /api/auth/logout`, stripping the Bearer header. Reordered revocation before local session cleanup, skipped redundant server revocation on expired-401 sign-outs, added a Karma regression test (`21/21` passing), and verified **0 console/network errors** across the entire re-run.
+
+
 

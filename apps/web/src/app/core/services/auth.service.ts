@@ -48,12 +48,16 @@ export class AuthService {
     }
   }
 
-  async logout(redirectToLogin = true): Promise<void> {
+  async logout(redirectToLogin = true, revokeOnServer = true): Promise<void> {
     const activeToken = this.token();
-    this.clearSession();
-    if (activeToken) {
-      firstValueFrom(this.api.logout()).catch(() => {});
+    if (revokeOnServer && activeToken) {
+      try {
+        await firstValueFrom(this.api.logout());
+      } catch {
+        // Ignore network/401 errors if the session was already revoked or expired
+      }
     }
+    this.clearSession();
     if (redirectToLogin) {
       await this.router.navigate(['/login']);
     }

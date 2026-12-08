@@ -257,18 +257,9 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   3. Default `bg-foreground text-background` produced a stark white bubble in Dark Mode and lacked `pointer-events-none`.
 - **Action Taken:** Fixed `DOCUMENT` import to `@angular/common`, aligned animation selector to `data-[state=open]`, added `pointer-events-none` and refined dark/light tooltip surfaces (`bg-slate-900 dark:bg-[#1b1f2e]`), replaced every native `title` attribute across the app, and wired contextual `[zTooltip]` hints across all 8 UI components. Verified with `npm run build:web && npm run test:web`.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+### CV-032 — Full-App Runtime Console & Network Audit Caught `POST /api/auth/logout` `401` Race
+- **Phase:** Post-M5 Runtime Console Audit
+- **What Happened:** User requested a runtime console error audit (sharing a Chrome extension message-channel error observed in their browser on `/inbox`). Running an automated headless Chrome CDP audit across all routes, modals, dropdowns, tooltips, persona switches, and sign-out confirmed **0 app-originated console errors on `/inbox`**, while uncovering a real ordering bug during Sign Out:
+  - `AuthService.logout()` called `this.clearSession()` *before* firing `POST /api/auth/logout`, causing `authInterceptor` to omit the `Authorization: Bearer` header and `StrictAuthGuard` to reject the request with `401 Unauthorized` (both logging a red console network error and failing to revoke the SQLite session row).
+- **Fix & Verification:** Reordered `AuthService.logout()` to await `POST /api/auth/logout` before clearing the local token (and added `revokeOnServer = false` when signing out after an already-expired `401`), added a Karma regression test with `authInterceptor`, and re-ran the full Chrome CDP audit confirming **0 console errors, 0 uncaught exceptions, and 0 4xx/5xx network errors** across all 6 end-to-end scenarios.
 

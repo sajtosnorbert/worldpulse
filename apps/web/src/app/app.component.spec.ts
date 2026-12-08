@@ -1,7 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { authInterceptor } from '@/core/interceptors/auth.interceptor';
 import { AppStateService } from '@/core/services/app-state.service';
 import { AuthService } from '@/core/services/auth.service';
 import { AppComponent } from './app.component';
@@ -12,7 +13,11 @@ describe('AppComponent, Auth Guards & Routing', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 
@@ -118,5 +123,30 @@ describe('AppComponent, Auth Guards & Routing', () => {
     expect(prefReq.request.method).toBe('PATCH');
     expect(prefReq.request.body).toEqual({ theme: 'dark' });
     prefReq.flush({ ...auth.user()!, theme: 'dark' });
+  });
+
+  it('sends Authorization Bearer token on POST /api/auth/logout before clearing local session', async () => {
+    const auth = TestBed.inject(AuthService);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    auth.persistSession('tok-signout', {
+      id: 'user-demo-1',
+      email: 'alex@worldpulse.dev',
+      name: 'Alex Rivera',
+      title: 'Risk & Seismic Analyst',
+      role: 'user',
+      initials: 'AR',
+    });
+
+    const logoutPromise = auth.logout(false);
+
+    const logoutReq = httpMock.expectOne('/api/auth/logout');
+    expect(logoutReq.request.method).toBe('POST');
+    expect(logoutReq.request.headers.get('Authorization')).toBe('Bearer tok-signout');
+    logoutReq.flush({ ok: true });
+
+    await logoutPromise;
+    expect(auth.token()).toBeNull();
+    expect(auth.isAuthenticated()).toBeFalse();
   });
 });

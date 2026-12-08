@@ -158,10 +158,10 @@ export class AppStateService implements OnDestroy {
     }
   }
 
-  async signOut(): Promise<void> {
+  async signOut(options?: { revokeOnServer?: boolean }): Promise<void> {
     this.disconnectRealtime();
     this.resetForAccountSwitch();
-    await this.auth.logout(true);
+    await this.auth.logout(true, options?.revokeOnServer ?? true);
   }
 
   connectRealtime(): void {
@@ -258,7 +258,7 @@ export class AppStateService implements OnDestroy {
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
       if (status === 401) {
-        await this.signOut();
+        await this.signOut({ revokeOnServer: false });
         return;
       }
       if (!options?.silent) {
