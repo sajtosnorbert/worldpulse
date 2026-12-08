@@ -249,6 +249,15 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Root Cause:** On Dark Mode cards (`#11131a`), previous hovers transitioned from `bg-surface-subtle/60` (`#141720` at 60%) to `bg-surface-subtle` (`#141720` at 100%) — a luminance delta of less than 2%, making hover feedback nearly invisible on Simulator preset cards, Demo Account login cards, Inbox items, and Rule Builder option tiles.
 - **Fix & Verification:** Applied property-scoped transitions (`transition-[color,background-color,border-color,box-shadow]` / `transition-colors` — avoiding `transition-all`) with crisp `hover:border-sky-500/50 dark:hover:border-sky-400/50`, `hover:bg-accent/70 dark:hover:bg-white/[0.06]`, and subtle shadow/label tint across all clickable cards and list rows. Verified via `npm run build:web && npm run test:web`.
 
+### CV-031 — Auditing Generated Zard `tooltip` Source Before Wiring (Angular 19 Compatibility & Animation Bug)
+- **Phase:** Post-M5 Component Library Standardization
+- **Findings from Inspecting Generated `shared/components/tooltip/`:**
+  1. `tooltip.ts` imported `DOCUMENT` from `@angular/core` (an Angular 20+ export), which fails under Angular `19.2.0` where `DOCUMENT` lives in `@angular/common`.
+  2. `tooltip.variants.ts` matched `data-[state=opened]:animate-in` while `ZardTooltipDirective.show()` sets `state.set('open')`, silently disabling the entrance animation.
+  3. Default `bg-foreground text-background` produced a stark white bubble in Dark Mode and lacked `pointer-events-none`.
+- **Action Taken:** Fixed `DOCUMENT` import to `@angular/common`, aligned animation selector to `data-[state=open]`, added `pointer-events-none` and refined dark/light tooltip surfaces (`bg-slate-900 dark:bg-[#1b1f2e]`), replaced every native `title` attribute across the app, and wired contextual `[zTooltip]` hints across all 8 UI components. Verified with `npm run build:web && npm run test:web`.
+
+
 
 
 

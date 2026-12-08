@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { RuleCategory } from '@world-alert/shared';
 import { AppStateService } from '@/core/services/app-state.service';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
@@ -17,6 +18,7 @@ import {
   standalone: true,
   imports: [
     DatePipe,
+    ZardTooltipImports,
     AppBadgeComponent,
     AppSegmentedControlComponent,
     AppViewSkeletonComponent,
@@ -79,7 +81,13 @@ import {
                   </span>
                 }
                 @if (ev.metrics.tsunami) {
-                  <app-badge tone="danger" [dot]="true">Tsunami Flag</app-badge>
+                  <app-badge
+                    tone="danger"
+                    [dot]="true"
+                    zTooltip="USGS tsunami advisory flag active for this seismic event"
+                  >
+                    Tsunami Flag
+                  </app-badge>
                 }
                 @if (ev.metrics.percentChange !== undefined) {
                   <span
@@ -98,6 +106,7 @@ import {
                     [href]="ev.url"
                     target="_blank"
                     rel="noopener noreferrer"
+                    zTooltip="Open original upstream event page in a new tab"
                     class="text-sky-600 dark:text-sky-400 hover:underline"
                   >
                     Source ↗

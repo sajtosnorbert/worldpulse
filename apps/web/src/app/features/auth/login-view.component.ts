@@ -17,6 +17,7 @@ import { AuthService } from '@/core/services/auth.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardInputComponent } from '@/shared/components/input';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 
 @Component({
@@ -28,6 +29,7 @@ import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
     ZardAlertComponent,
     ZardButtonComponent,
     ZardInputComponent,
+    ZardTooltipImports,
     AppBadgeComponent,
   ],
   viewProviders: [
@@ -50,6 +52,8 @@ import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
           type="button"
           (click)="state.toggleTheme()"
           [attr.aria-label]="state.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+          [zTooltip]="state.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+          zPosition="left"
           class="flex size-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-foreground dark:border-white/12 dark:bg-secondary/80 dark:hover:bg-accent"
         >
           <ng-icon [name]="state.theme() === 'dark' ? 'lucideSun' : 'lucideMoon'" class="size-4" />

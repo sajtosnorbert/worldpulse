@@ -40,6 +40,7 @@ import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { ZardTableImports } from '@/shared/components/table';
 import { ZardTextareaComponent } from '@/shared/components/textarea';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
@@ -61,6 +62,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
     ZardSwitchComponent,
     ZardTableImports,
     ZardTextareaComponent,
+    ZardTooltipImports,
     AppBadgeComponent,
     AppViewSkeletonComponent,
     DeliveryStatusBadgeComponent,
@@ -194,6 +196,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                 z-button
                 type="button"
                 zSize="sm"
+                zTooltip="Fetch latest USGS earthquakes, BBC World RSS headlines, and CoinGecko/Binance market moves"
                 [zLoading]="pollingSource() === 'all'"
                 (click)="pollAllNow()"
               >
@@ -244,7 +247,15 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                     >
                       <span class="text-xs font-medium text-foreground">Scheduled Auto-Poll</span>
                     </z-switch>
-                    <app-badge [tone]="autoPoll.enabled ? 'info' : 'neutral'" [dot]="true">
+                    <app-badge
+                      [tone]="autoPoll.enabled ? 'info' : 'neutral'"
+                      [dot]="true"
+                      [zTooltip]="
+                        autoPoll.enabled
+                          ? 'Background scheduler automatically polls all 3 live feeds'
+                          : 'Manual mode — toggle switch to enable periodic polling'
+                      "
+                    >
                       {{ autoPoll.enabled ? 'Every ' + autoPoll.intervalSeconds + 's' : 'Manual' }}
                     </app-badge>
                   </div>
@@ -527,6 +538,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                     z-button
                     type="button"
                     zSize="sm"
+                    zTooltip="Re-attempt all failed deliveries across globally enabled channels"
                     [disabled]="retryingAll()"
                     (click)="retryAllFailed()"
                   >
@@ -544,6 +556,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   type="button"
                   zType="outline"
                   zSize="sm"
+                  zTooltip="Download the currently filtered delivery audit rows as CSV"
                   [disabled]="filteredDeliveries().length === 0"
                   (click)="exportAuditCsv()"
                 >
@@ -654,6 +667,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                           type="button"
                           zType="ghost"
                           zSize="xs"
+                          zTooltip="View rendered Email, Slack Block Kit, or Webhook JSON payload"
                           (click)="openPayloadPreview(row)"
                         >
                           <ng-icon name="lucideEye" class="size-3" />
@@ -665,6 +679,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                             type="button"
                             zType="default"
                             zSize="xs"
+                            zTooltip="Re-send this delivery now"
                             [disabled]="retryingId() === row.id"
                             (click)="retryDelivery(row)"
                           >

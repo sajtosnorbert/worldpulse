@@ -29,6 +29,7 @@ import { AuthService } from '@/core/services/auth.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSkeletonComponent } from '@/shared/components/skeleton';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
 interface NavItem {
@@ -48,6 +49,7 @@ interface NavItem {
     ZardButtonComponent,
     ZardAlertComponent,
     ZardSkeletonComponent,
+    ZardTooltipImports,
     AppViewSkeletonComponent,
   ],
   viewProviders: [
@@ -146,7 +148,8 @@ interface NavItem {
                     } @else {
                       @if (item.id === 'inbox' && state.unreadInboxCount() > 0) {
                         <span
-                          title="Unread notifications"
+                          zTooltip="Unread notifications"
+                          zPosition="right"
                           class="rounded-full bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums text-sky-500 ring-1 ring-sky-500/30"
                         >
                           {{ state.unreadInboxCount() }}
@@ -236,7 +239,11 @@ interface NavItem {
                     <span>Admin Console</span>
                   </span>
                   @if (state.failedDeliveryCount() > 0) {
-                    <span class="rounded-full bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-rose-500 ring-1 ring-rose-500/30">
+                    <span
+                      zTooltip="Failed deliveries awaiting retry"
+                      zPosition="right"
+                      class="rounded-full bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-rose-500 ring-1 ring-rose-500/30"
+                    >
                       {{ state.failedDeliveryCount() }}
                     </span>
                   }
@@ -248,7 +255,15 @@ interface NavItem {
           <!-- Sidebar Footer: Live Telemetry + Demo Switcher + Account + Theme Toggle -->
           <div class="border-t border-sidebar-border p-3 space-y-2.5">
             <!-- Live Telemetry Indicator -->
-            <div class="flex items-center justify-between rounded-md bg-surface-subtle px-2.5 py-1.5 text-[11px]">
+            <div
+              [zTooltip]="
+                state.sseConnected()
+                  ? 'Connected via Server-Sent Events — updates arrive automatically'
+                  : 'Pipeline online — click Sync to refresh'
+              "
+              zPosition="right"
+              class="flex items-center justify-between rounded-md bg-surface-subtle px-2.5 py-1.5 text-[11px]"
+            >
               <span class="flex items-center gap-2 text-muted-foreground">
                 <span class="relative flex size-2">
                   <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
@@ -317,7 +332,7 @@ interface NavItem {
                   type="button"
                   (click)="toggleSwitcher()"
                   aria-label="Switch demo account"
-                  title="Switch demo account"
+                  zTooltip="Switch demo account"
                   class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-foreground dark:border-white/12 dark:bg-secondary/80 dark:hover:border-white/20 dark:hover:bg-accent"
                 >
                   <ng-icon name="lucideArrowLeftRight" class="size-3.5" />
@@ -326,7 +341,7 @@ interface NavItem {
                   type="button"
                   (click)="state.toggleTheme()"
                   [attr.aria-label]="state.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
-                  [title]="state.theme() === 'dark' ? 'Light theme' : 'Dark theme'"
+                  [zTooltip]="state.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
                   class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-foreground dark:border-white/12 dark:bg-secondary/80 dark:hover:border-white/20 dark:hover:bg-accent"
                 >
                   <ng-icon [name]="state.theme() === 'dark' ? 'lucideSun' : 'lucideMoon'" class="size-3.5" />
@@ -335,7 +350,7 @@ interface NavItem {
                   type="button"
                   (click)="state.signOut()"
                   aria-label="Sign out"
-                  title="Sign out"
+                  zTooltip="Sign out"
                   class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-rose-500 dark:border-white/12 dark:bg-secondary/80 dark:hover:border-white/20 dark:hover:bg-accent"
                 >
                   <ng-icon name="lucideLogOut" class="size-3.5" />
@@ -371,6 +386,8 @@ interface NavItem {
                 type="button"
                 zType="ghost"
                 zSize="sm"
+                zTooltip="Refresh rules, events, and deliveries"
+                zPosition="bottom"
                 (click)="state.refreshAll()"
                 [disabled]="state.loading()"
                 class="text-muted-foreground hover:text-foreground"

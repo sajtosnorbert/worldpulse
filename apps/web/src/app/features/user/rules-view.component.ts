@@ -44,6 +44,7 @@ import { ZardInputGroupImports } from '@/shared/components/input-group';
 import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSkeletonComponent } from '@/shared/components/skeleton';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { AppConfirmDeleteComponent } from '@/shared/ui/confirm-delete.component';
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
@@ -72,6 +73,7 @@ import {
     ZardSelectImports,
     ZardSkeletonComponent,
     ZardSwitchComponent,
+    ZardTooltipImports,
     ZardAlertComponent,
     ZardEmptyComponent,
     AppBadgeComponent,
@@ -228,7 +230,7 @@ import {
                 <div class="flex items-center gap-1.5">
                   @for (ch of resolveRuleChannels(rule); track ch.id) {
                     <span
-                      [title]="ch.label + ' (' + ch.channelType + ')' + (isChannelTypeGloballyDisabled(ch.channelType) ? ' — Globally Disabled' : '')"
+                      [zTooltip]="ch.label + ' (' + ch.channelType + ')' + (isChannelTypeGloballyDisabled(ch.channelType) ? ' — Globally Disabled' : '')"
                       class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium"
                       [class]="
                         isChannelTypeGloballyDisabled(ch.channelType)
@@ -250,13 +252,15 @@ import {
                 </span>
 
                 <div class="flex items-center gap-2">
-                  <z-switch
-                    [zId]="'rule-toggle-' + rule.id"
-                    [zChecked]="rule.isActive"
-                    (zCheckedChange)="toggleRuleActive(rule, $event)"
-                  >
-                    <span class="sr-only">Toggle {{ rule.name }}</span>
-                  </z-switch>
+                  <span [zTooltip]="rule.isActive ? 'Pause this alert rule' : 'Activate this alert rule'">
+                    <z-switch
+                      [zId]="'rule-toggle-' + rule.id"
+                      [zChecked]="rule.isActive"
+                      (zCheckedChange)="toggleRuleActive(rule, $event)"
+                    >
+                      <span class="sr-only">Toggle {{ rule.name }}</span>
+                    </z-switch>
+                  </span>
 
                   <button
                     z-button
@@ -264,7 +268,7 @@ import {
                     zType="ghost"
                     zSize="icon-sm"
                     [attr.aria-label]="'Duplicate ' + rule.name"
-                    title="Duplicate rule"
+                    zTooltip="Duplicate rule"
                     (click)="openCloneDrawer(rule)"
                     class="text-muted-foreground hover:text-foreground"
                   >
@@ -277,6 +281,7 @@ import {
                     zType="ghost"
                     zSize="icon-sm"
                     [attr.aria-label]="'Edit ' + rule.name"
+                    zTooltip="Edit rule"
                     (click)="openEditDrawer(rule)"
                     class="text-muted-foreground hover:text-foreground"
                   >
@@ -538,7 +543,13 @@ import {
           </div>
 
           <div class="space-y-1.5">
-            <label for="cooldown-min" class="block text-xs font-medium text-foreground">Cooldown (min)</label>
+            <label
+              for="cooldown-min"
+              zTooltip="Minimum wait time between alerts for the same rule & channel to prevent alert fatigue"
+              class="inline-block text-xs font-medium text-foreground underline decoration-dotted decoration-muted-foreground/60 underline-offset-4"
+            >
+              Cooldown (min)
+            </label>
             <input
               z-input
               id="cooldown-min"
@@ -608,6 +619,7 @@ import {
               zType="ghost"
               zSize="icon-xs"
               aria-label="Re-evaluate dry-run preview"
+              zTooltip="Re-evaluate dry-run preview"
               [disabled]="previewLoading()"
               (click)="runDryRunPreview()"
             >

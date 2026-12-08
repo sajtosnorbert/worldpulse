@@ -11,6 +11,7 @@ import { ZardEmptyComponent } from '@/shared/components/empty';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardInputGroupImports } from '@/shared/components/input-group';
 import { ZardSelectImports } from '@/shared/components/select';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
@@ -33,6 +34,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
     ZardInputComponent,
     ZardInputGroupImports,
     ZardSelectImports,
+    ZardTooltipImports,
     AppBadgeComponent,
     AppSegmentedControlComponent,
     AppViewSkeletonComponent,
@@ -62,6 +64,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                 type="button"
                 zType="outline"
                 zSize="sm"
+                zTooltip="Mark every unread alert in your inbox as read"
                 [disabled]="markingAll()"
                 (click)="markAllRead()"
               >
@@ -157,7 +160,8 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                       @if (!item.readAt) {
                         <span
                           class="size-2 shrink-0 rounded-full bg-sky-500"
-                          title="Unread"
+                          zTooltip="Unread notification"
+                          zPosition="right"
                           aria-label="Unread"
                         ></span>
                       }

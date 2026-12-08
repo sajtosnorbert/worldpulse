@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTrash2 } from '@ng-icons/lucide';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 
 /**
  * Reusable inline two-step destructive action control preventing accidental 1-click deletes.
@@ -9,7 +10,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 @Component({
   selector: 'app-confirm-delete',
   standalone: true,
-  imports: [NgIcon, ZardButtonComponent],
+  imports: [NgIcon, ZardButtonComponent, ZardTooltipImports],
   viewProviders: [provideIcons({ lucideTrash2 })],
   host: { class: 'inline-flex items-center shrink-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +43,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
         zType="ghost"
         zSize="icon-sm"
         [attr.aria-label]="ariaLabel()"
+        [zTooltip]="ariaLabel()"
         (click)="confirming.set(true)"
         class="text-muted-foreground hover:text-rose-500"
       >

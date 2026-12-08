@@ -28,6 +28,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogImports } from '@/shared/components/dialog';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { AppConfirmDeleteComponent } from '@/shared/ui/confirm-delete.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
@@ -46,6 +47,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
     ZardDialogImports,
     ZardInputComponent,
     ZardSwitchComponent,
+    ZardTooltipImports,
     ZardAlertComponent,
     AppBadgeComponent,
     AppConfirmDeleteComponent,
@@ -136,7 +138,14 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="truncate text-sm font-medium text-foreground">{{ ch.label }}</span>
                     <app-badge tone="neutral">{{ ch.channelType }}</app-badge>
-                    <app-badge [tone]="ch.config['deliveryMode'] === 'live' ? 'info' : 'neutral'">
+                    <app-badge
+                      [tone]="ch.config['deliveryMode'] === 'live' ? 'info' : 'neutral'"
+                      [zTooltip]="
+                        ch.config['deliveryMode'] === 'live'
+                          ? 'Sends real outbound requests'
+                          : 'Captures rendered preview locally without external credentials'
+                      "
+                    >
                       {{ ch.config['deliveryMode'] === 'live' ? 'Live' : 'Sandbox' }}
                     </app-badge>
                     @if (ch.config['simulateFailure'] === true) {
@@ -174,6 +183,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   type="button"
                   zType="outline"
                   zSize="xs"
+                  zTooltip="Send a verification test alert to inspect formatting & connectivity"
                   [zLoading]="testingChannelId() === ch.id"
                   (click)="sendTest(ch)"
                 >
@@ -188,19 +198,22 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   type="button"
                   zType="ghost"
                   zSize="xs"
+                  zTooltip="Edit channel credentials & delivery mode"
                   (click)="openEditChannel(ch)"
                 >
                   <ng-icon name="lucidePencil" class="size-3" />
                   Configure
                 </button>
 
-                <z-switch
-                  [zId]="'ch-active-' + ch.id"
-                  [zChecked]="ch.isActive"
-                  (zCheckedChange)="toggleChannelActive(ch, $event)"
-                >
-                  <span class="sr-only">Toggle {{ ch.label }}</span>
-                </z-switch>
+                <span [zTooltip]="ch.isActive ? 'Pause deliveries to this channel' : 'Resume deliveries to this channel'">
+                  <z-switch
+                    [zId]="'ch-active-' + ch.id"
+                    [zChecked]="ch.isActive"
+                    (zCheckedChange)="toggleChannelActive(ch, $event)"
+                  >
+                    <span class="sr-only">Toggle {{ ch.label }}</span>
+                  </z-switch>
+                </span>
 
                 <app-confirm-delete
                   [ariaLabel]="'Delete ' + ch.label"

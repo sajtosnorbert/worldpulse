@@ -308,6 +308,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Added `users.theme` column (plus safe additive migration for existing SQLite DBs) and `PATCH /api/auth/preferences` (`StrictAuthGuard`) in `AuthController`/`AuthService`.
   - Updated Angular `AppStateService`, `AuthService`, `LoginViewComponent`, and `AppComponent` to apply `user.theme` on sign-in, persona switch, and reload, and persist toggles via `PATCH /api/auth/preferences` while keeping `localStorage` synced to prevent reload FOUC. Added Jest + Karma tests verifying per-user theme isolation.
 
+---
+
+## Prompt #024 — Adopting Zard UI Tooltips Across All Views
+- **Timestamp:** 2026-12-08 12:59 (+01:00)
+- **Phase:** Post-M5 Component Standardization & Usability Polish
+- **Prompt (verbatim):**
+  > use the zard tooltip solution where applicable and search for other useful areas wher it can be used
+- **Intent:** Replace every native HTML `title` attribute with Zard UI's `[zTooltip]` directive and surface contextual tooltips on icon-only buttons, status indicators, and operational controls across all views.
+- **AI Output Summary:**
+  - Installed `tooltip` (`ZardTooltipImports`) via `zard-cli` and caught 3 generated-code issues before wiring (`CV-031`): (1) Angular 20 `DOCUMENT` import from `@angular/core` fixed to `@angular/common` for Angular 19.2; (2) animation selector mismatch (`data-[state=opened]` vs `state.set('open')`) fixed to `data-[state=open]`; (3) dark-mode palette and `pointer-events-none` refined for crisp obsidian styling without intercepting hover events.
+  - Replaced 100% of native `title` attributes and added purposeful `[zTooltip]` hints across `AppComponent` (sidebar persona switcher, theme toggle, sign out, live SSE pill, unread/failed badges, Sync button), `LoginViewComponent` (theme toggle), `AppConfirmDeleteComponent` (all delete buttons), `RulesViewComponent` (channel chips, active/paused switch, duplicate/edit buttons, cooldown explanation, dry-run refresh), `ChannelsViewComponent` (Sandbox/Live mode, Test/Configure buttons, channel switch), `InboxViewComponent` (unread dot, Mark all read), `EventsFeedComponent` (Tsunami Flag, Source link), and `AdminViewComponent` (Poll All Feeds, Auto-Poll status, Retry All Failed, Export CSV, Inspect, Retry).
+
+
 
 
 
