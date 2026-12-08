@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+out/
+.angular/
+coverage/
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# Local runtime databases & logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+npm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Original interview prompt attachment (kept locally outside repo history)
+task/
