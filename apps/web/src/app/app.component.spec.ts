@@ -6,6 +6,7 @@ import { authInterceptor } from '@/core/interceptors/auth.interceptor';
 import { AppStateService } from '@/core/services/app-state.service';
 import { AuthService } from '@/core/services/auth.service';
 import { ZardSonnerService } from '@/shared/components/sonner';
+import { safeExternalUrl } from '@/shared/ui/ui-helpers';
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
 
@@ -172,5 +173,16 @@ describe('AppComponent, Auth Guards & Routing', () => {
     expect(warningSpy).toHaveBeenCalledWith('Cooldown active');
     expect(infoSpy).toHaveBeenCalledWith('Marked as read');
     expect(dismissSpy).toHaveBeenCalledWith('id-1');
+  });
+
+  it('safeExternalUrl allows only http(s) URLs and rejects javascript:/data: schemes', () => {
+    expect(safeExternalUrl('https://earthquake.usgs.gov/event/1')).toBe(
+      'https://earthquake.usgs.gov/event/1',
+    );
+    expect(safeExternalUrl('http://example.com/news')).toBe('http://example.com/news');
+    expect(safeExternalUrl('javascript:alert(1)')).toBeNull();
+    expect(safeExternalUrl('data:text/html,<h1>x</h1>')).toBeNull();
+    expect(safeExternalUrl('')).toBeNull();
+    expect(safeExternalUrl(null)).toBeNull();
   });
 });

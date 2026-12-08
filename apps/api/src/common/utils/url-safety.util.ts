@@ -62,12 +62,29 @@ function isPrivateIpv4(host: string): boolean {
 
   const [a, b] = octets;
   if (a === 10) return true; // 10.0.0.0/8
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT (RFC 6598)
   if (a === 127) return true; // 127.0.0.0/8 loopback
   if (a === 169 && b === 254) return true; // 169.254.0.0/16 cloud metadata / link-local
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
   if (a === 192 && b === 168) return true; // 192.168.0.0/16
   if (a === 0) return true;
   return false;
+}
+
+/**
+ * Validates that an optional external link (e.g. simulated event URL) uses only http: or https:.
+ */
+export function validateHttpUrl(rawUrl: string): { valid: boolean; error?: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return { valid: false, error: 'Event URL must be a valid http(s) URL.' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { valid: false, error: 'Event URL must use http:// or https://.' };
+  }
+  return { valid: true };
 }
 
 function isPrivateOrMappedIpv6(host: string): boolean {

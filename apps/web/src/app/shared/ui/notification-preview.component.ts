@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { RenderedNotification } from '@world-alert/shared';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { AppBadgeComponent } from './app-badge.component';
+import { safeExternalUrl } from './ui-helpers';
 
 interface SlackBlock {
   type: string;
@@ -70,12 +71,12 @@ interface SlackBlock {
                 </div>
               }
 
-              @if (emailPayload().url) {
+              @if (safeUrl(emailPayload().url); as emailUrl) {
                 <div class="pt-1">
                   <a
                     z-button
                     zSize="sm"
-                    [href]="emailPayload().url"
+                    [href]="emailUrl"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -125,12 +126,12 @@ interface SlackBlock {
                   @if (block.type === 'actions' && block.elements) {
                     <div class="flex flex-wrap gap-2 pt-1">
                       @for (el of block.elements; track $index) {
-                        @if (el.url) {
+                        @if (safeUrl(el.url); as actionUrl) {
                           <a
                             z-button
                             zType="outline"
                             zSize="xs"
-                            [href]="el.url"
+                            [href]="actionUrl"
                             target="_blank"
                             rel="noopener noreferrer"
                           >
@@ -194,6 +195,8 @@ export class NotificationPreviewComponent {
   });
 
   protected readonly slackBlocks = computed(() => this.slackPayload().blocks);
+
+  protected readonly safeUrl = safeExternalUrl;
 
   protected formatMrkdwn(text: string | { text: string } | undefined): string {
     const raw = typeof text === 'string' ? text : text?.text ?? '';

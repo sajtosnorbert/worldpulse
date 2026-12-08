@@ -280,5 +280,20 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   2. `sonner.component.ts` imported `lucideLoader2`, which was renamed to `lucideLoaderCircle` in `@ng-icons/lucide@31.4.0`.
 - **Action Taken:** Fixed both compatibility issues, mounted `<z-sonner [theme]="state.theme()" position="top-right" [richColors]="true" [closeButton]="true" [duration]="4500" />` at the root of `AppComponent` (replacing the custom toast overlay and staying above CDK modals via `topLayer`), delegated `AppStateService.notify()` and `dismissToast()` to `ZardSonnerService`, and added a Karma regression test (`22/22` passing).
 
+### CV-035 — Full-Stack Code Quality, Security & Best-Practices Review (8 Concrete Fixes)
+- **Phase:** Post-M5 Code Review & Hardening
+- **Backend Findings & Fixes:**
+  1. **SSRF Redirect Bypass & CGNAT Blocking:** Added `redirect: 'error'` on outbound `fetch()` calls in `SlackChannelAdapter` and `WebhookChannelAdapter` (preventing 302 redirects to internal metadata IPs) and blocked CGNAT `100.64.0.0/10` in `url-safety.util.ts`.
+  2. **Orphaned-Rule Ownership Check in `DeliveriesService.markRead()` + Cross-User Channel Invariant:** Closed the case where deleting a rule bypassed `ruleOwner.user_id !== userId` (now requires proven ownership via rule or channel), and guarded `dispatchSingle()` with `channel.userId !== rule.userId`.
+  3. **Atomic Channel Deletion & Pausing Orphaned Rules:** Wrapped `ChannelsService.deleteChannel()` + `alert_rules` cleanup in a SQLite transaction scoped to `WHERE user_id = ?`, and allowed `RulesService.updateRule()` to pause (`isActive: false`) a rule whose only channel was previously deleted while still blocking re-activation without a channel.
+  4. **Service-Layer Event Validation & Auto-Poll Overlap Guard:** Added `title`/`summary`/category/severity/`http(s)` URL validation in `EventsService.simulateEvent()` (blocking `javascript:`/`data:` URIs) and an `autoPollInFlight` flag preventing overlapping `setInterval` polls.
+- **Frontend Findings & Fixes:**
+  5. **Dry-Run Preview Race Condition:** Added monotonic `previewSeq` tracking in `RulesViewComponent.runDryRunPreview()` and timer cancellation in `closeDrawer()` so stale responses never overwrite newer previews.
+  6. **Memoized Channel Lookup & `computed()` Accounts:** Replaced per-row `new Map()` reallocation in `RulesViewComponent.resolveRuleChannels()` with a `computed()` `channelMap`, converted `LoginViewComponent.accounts` to `computed()`, and blocked protocol-relative open redirects (`!redirect.startsWith('//')`).
+  7. **CSV Formula Injection Neutralization:** Prefixed leading `=`, `+`, `-`, `@`, `\t`, `\r` cells with `'` in `AdminViewComponent.exportAuditCsv()`.
+  8. **Router Subscription Cleanup & Safe External URLs:** Added `takeUntilDestroyed()` to `AppStateService`'s `Router.events` subscription and `safeExternalUrl()` (`http:`/`https:` allowlist) in `EventsFeedComponent` and `NotificationPreviewComponent`.
+- **Verification:** Added regression tests in `channel-adapters.spec.ts`, `pipeline.integration.spec.ts`, and `app.component.spec.ts`; verified `npm run typecheck`, `24/24` Jest, `23/23` Karma, and clean production builds.
+
+
 
 

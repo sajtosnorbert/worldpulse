@@ -120,6 +120,7 @@ describe('NotificationChannelAdapter Contract & Security Tests', () => {
       'https://localhost/hook',
       'https://127.0.0.1/hook',
       'https://10.0.0.5/hook',
+      'https://100.64.0.1/hook',
       'https://192.168.1.10/hook',
       'https://169.254.169.254/latest',
       'https://[::1]/hook',

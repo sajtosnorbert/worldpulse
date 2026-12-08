@@ -983,8 +983,12 @@ export class AdminViewComponent {
 
   protected exportAuditCsv(): void {
     const rows = this.filteredDeliveries();
-    const escape = (v: string | number | null | undefined) =>
-      `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const escape = (v: string | number | null | undefined) => {
+      const raw = String(v ?? '');
+      // Neutralize spreadsheet formula injection (CSV cells starting with =, +, -, @, tab, or CR)
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const header = ['CreatedAt', 'Event', 'Rule', 'ChannelType', 'ChannelLabel', 'Status', 'Attempts', 'ErrorOrSuppression'];
     const lines = [
       header.join(','),

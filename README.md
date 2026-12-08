@@ -19,7 +19,7 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
    - [ADR-003: Pluggable Channel Registry, Schema-Driven UI & Delivery Guarantees](docs/decisions/ADR-003-channel-extensibility-and-delivery-guarantees.md)
    - [ADR-004: Auth Boundary & Admin Operations Scope](docs/decisions/ADR-004-auth-boundary-and-admin-scope.md)
    - [ADR-005: Multi-User Demo Auth, Live Keyless Feeds & SSE Streaming](docs/decisions/ADR-005-multi-user-demo-auth-and-live-feeds.md)
-5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **34 concrete verification entries (CV-001 to CV-034)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS/BBC/CoinGecko preflights, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y/CLS, runtime console & workspace TypeScript audits, badge alignment, full Zard UI standardization (including zero-layout-shift `<z-skeleton>` placeholders, `[zTooltip]`, `<z-sonner>` toast notifications, dark-mode-aligned controls, transition-stability fixes, lazy-loaded URL routing, pointer cursors, and multi-user RBAC), a human-directed UX/visual overhaul, and a full-stack deduplication review.
+5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **35 concrete verification entries (CV-001 to CV-035)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS/BBC/CoinGecko preflights, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y/CLS, runtime console, workspace TypeScript & full-stack security/code-quality audits, badge alignment, full Zard UI standardization (including zero-layout-shift `<z-skeleton>` placeholders, `[zTooltip]`, `<z-sonner>` toast notifications, dark-mode-aligned controls, transition-stability fixes, lazy-loaded URL routing, pointer cursors, and multi-user RBAC), a human-directed UX/visual overhaul, and a full-stack deduplication review.
 6. **[Complete Prompt History (`docs/ai-process/prompt-log.md`)](docs/ai-process/prompt-log.md)** — Verbatim log of prompts with intent, outputs, and steering notes.
 7. **[Scratch & Empirical Preflight Evidence (`docs/ai-process/scratch/`)](docs/ai-process/scratch/)** — Runtime `node:sqlite` + live USGS GeoJSON inspection script and captured real API sample.
 
@@ -102,11 +102,11 @@ Open **http://localhost:4200** — you'll land on the pre-filled `/login` screen
 # Workspace-wide TypeScript check across shared, API & Angular app/specs
 npm run typecheck
 
-# Backend: Jest unit, contract, SQLite pipeline, auth, theme prefs & NestJS DI tests (23 tests)
+# Backend: Jest unit, contract, SQLite pipeline, auth, theme prefs, security & NestJS DI tests (24 tests)
 npm run test:api
 npm run build:api
 
-# Frontend: Karma/Jasmine component, guard, routing, theme, sonner & skeleton tests (22 tests) + production build
+# Frontend: Karma/Jasmine component, guard, routing, theme, sonner, URL safety & skeleton tests (23 tests) + production build
 npm run test:web
 npm run build:web
 ```

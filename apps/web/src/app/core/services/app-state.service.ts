@@ -1,4 +1,5 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import type {
@@ -81,7 +82,10 @@ export class AppStateService implements OnDestroy {
 
   constructor() {
     this.router?.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
       .subscribe((e) => {
         this._activeSection.set(parseSectionFromUrl(e.urlAfterRedirects));
         this.mobileNavOpen.set(false);

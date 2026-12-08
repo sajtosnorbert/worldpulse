@@ -142,7 +142,9 @@ export class RulesService {
       isActive: dto.isActive ?? existing.isActive,
     };
 
-    this.validateRulePayload(merged, existing.userId);
+    const allowEmptyChannelsOnPause =
+      dto.isActive === false && dto.channelIds === undefined && existing.channelIds.length === 0;
+    this.validateRulePayload(merged, existing.userId, { allowEmptyChannels: allowEmptyChannelsOnPause });
 
     const now = new Date().toISOString();
     const p = this.prepareRuleParams(merged);
@@ -222,7 +224,11 @@ export class RulesService {
     };
   }
 
-  private validateRulePayload(dto: CreateAlertRuleDto, ownerUserId?: string): void {
+  private validateRulePayload(
+    dto: CreateAlertRuleDto,
+    ownerUserId?: string,
+    options?: { allowEmptyChannels?: boolean },
+  ): void {
     const errors: Record<string, string> = {};
     if (!dto.name || !dto.name.trim()) {
       errors.name = 'Rule name is required.';
@@ -234,7 +240,9 @@ export class RulesService {
       errors.minSeverity = 'Invalid minimum severity.';
     }
     if (!Array.isArray(dto.channelIds) || dto.channelIds.length === 0) {
-      errors.channelIds = 'Select at least one notification channel.';
+      if (!options?.allowEmptyChannels) {
+        errors.channelIds = 'Select at least one notification channel.';
+      }
     } else {
       const uniqueIds = Array.from(new Set(dto.channelIds));
       const placeholders = uniqueIds.map(() => '?').join(', ');

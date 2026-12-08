@@ -96,7 +96,7 @@ export class DeliveriesService {
       return null;
     }
 
-    if (!channel.isActive) {
+    if (!channel.isActive || channel.userId !== rule.userId) {
       return null;
     }
 
@@ -279,8 +279,14 @@ export class DeliveriesService {
     const ruleOwner = this.sqlite.connection
       .prepare('SELECT user_id FROM alert_rules WHERE id = ?')
       .get(existing.ruleId) as { user_id: string } | undefined;
+    const channelOwner = ruleOwner
+      ? undefined
+      : (this.sqlite.connection
+          .prepare('SELECT user_id FROM user_channels WHERE id = ?')
+          .get(existing.userChannelId) as { user_id: string } | undefined);
 
-    if (ruleOwner && ruleOwner.user_id !== userId) {
+    const ownerId = ruleOwner?.user_id ?? channelOwner?.user_id;
+    if (!ownerId || ownerId !== userId) {
       throw new NotFoundException(`Delivery "${deliveryId}" not found.`);
     }
 

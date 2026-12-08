@@ -1,8 +1,10 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   AutoPollStatus,
   DeliveryRecord,
+  isEventCategory,
+  isEventSeverity,
   LiveSourceDescriptor,
   LiveSourceKey,
   PollAllSourcesResponse,
@@ -12,6 +14,7 @@ import {
   SourceRunRecord,
   WorldEvent,
 } from '@world-alert/shared';
+import { validateHttpUrl } from '../common/utils/url-safety.util';
 import {
   mapSourceRunRow,
   mapWorldEventRow,
@@ -52,6 +55,7 @@ export class EventsService implements OnModuleDestroy {
   private autoPollIntervalSeconds = 120;
   private autoPollLastRunAt: string | null = null;
   private autoPollTimer: ReturnType<typeof setInterval> | null = null;
+  private autoPollInFlight = false;
 
   constructor(
     private readonly sqlite: SqliteService,
@@ -84,9 +88,15 @@ export class EventsService implements OnModuleDestroy {
 
     if (this.autoPollEnabled) {
       this.autoPollTimer = setInterval(() => {
-        void this.pollAllSources().catch(() => {
-          // Individual source failures are recorded in source_runs
-        });
+        if (this.autoPollInFlight) return;
+        this.autoPollInFlight = true;
+        void this.pollAllSources()
+          .catch(() => {
+            // Individual source failures are recorded in source_runs
+          })
+          .finally(() => {
+            this.autoPollInFlight = false;
+          });
       }, this.autoPollIntervalSeconds * 1000);
       this.autoPollTimer.unref?.();
     }
@@ -191,6 +201,25 @@ export class EventsService implements OnModuleDestroy {
   }
 
   async simulateEvent(dto: SimulateEventDto): Promise<SimulateEventResponse> {
+    const title = typeof dto?.title === 'string' ? dto.title.trim() : '';
+    const summary = typeof dto?.summary === 'string' ? dto.summary.trim() : '';
+    if (!title || !summary) {
+      throw new BadRequestException('Simulated event requires "title" and "summary".');
+    }
+    if (!isEventCategory(dto.category)) {
+      throw new BadRequestException(`Invalid category "${String(dto.category)}".`);
+    }
+    if (!isEventSeverity(dto.severity)) {
+      throw new BadRequestException(`Invalid severity "${String(dto.severity)}".`);
+    }
+    const rawUrl = typeof dto.url === 'string' ? dto.url.trim() : '';
+    if (rawUrl) {
+      const check = validateHttpUrl(rawUrl);
+      if (!check.valid) {
+        throw new BadRequestException(check.error);
+      }
+    }
+
     const now = new Date().toISOString();
     const externalId = dto.externalId?.trim() || `sim-${Date.now()}-${randomUUID().slice(0, 6)}`;
     return this.ingestEvent({
@@ -198,10 +227,10 @@ export class EventsService implements OnModuleDestroy {
       externalId,
       category: dto.category,
       severity: dto.severity,
-      title: dto.title.trim(),
-      summary: dto.summary.trim(),
+      title,
+      summary,
       region: dto.region?.trim() || 'Global',
-      url: dto.url?.trim() || null,
+      url: rawUrl || null,
       metrics: dto.metrics ?? {},
       tags: dto.tags ?? [],
       occurredAt: now,

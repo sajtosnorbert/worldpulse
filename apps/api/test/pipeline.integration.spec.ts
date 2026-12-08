@@ -402,4 +402,38 @@ describe('Alerting Pipeline Integration (in-memory node:sqlite)', () => {
     const bulk = await deliveriesService.retryAllFailed();
     expect(bulk).toEqual({ attempted: 1, succeeded: 1, failed: 0 });
   });
+
+  it('rejects non-http(s) simulated event URLs and allows pausing a rule after its only channel is deleted', async () => {
+    await expect(
+      eventsService.simulateEvent({
+        category: 'breaking_news',
+        severity: 'high',
+        title: 'XSS test',
+        summary: 'Attempted javascript URI',
+        url: 'javascript:alert(1)',
+      }),
+    ).rejects.toThrow(/http/i);
+
+    const ch = channelsService.createChannel({
+      channelType: 'email',
+      label: 'Disposable Email',
+      config: { recipientEmail: 'temp@example.com', deliveryMode: 'sandbox' },
+    });
+    const rule = rulesService.createRule({
+      name: 'Single-Channel Rule',
+      category: 'breaking_news',
+      minSeverity: 'high',
+      channelIds: [ch.id],
+    });
+
+    // Deleting the only channel atomically detaches it from the rule
+    channelsService.deleteChannel(ch.id);
+    const detached = rulesService.getRuleById(rule.id);
+    expect(detached.channelIds).toEqual([]);
+
+    // Pausing that orphaned rule still succeeds, while re-activating without a channel is blocked
+    const paused = rulesService.updateRule(rule.id, { isActive: false });
+    expect(paused.isActive).toBe(false);
+    expect(() => rulesService.updateRule(rule.id, { isActive: true })).toThrow();
+  });
 });

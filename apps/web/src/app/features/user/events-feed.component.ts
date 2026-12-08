@@ -10,6 +10,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 import {
   CATEGORY_FILTER_OPTIONS,
   formatCategoryLabel,
+  safeExternalUrl,
   severityAccentBarClass,
 } from '@/shared/ui/ui-helpers';
 
@@ -101,9 +102,9 @@ import {
                     {{ ev.metrics.ticker ?? 'MKT' }} {{ ev.metrics.percentChange > 0 ? '+' : '' }}{{ ev.metrics.percentChange }}%
                   </span>
                 }
-                @if (ev.url) {
+                @if (safeUrl(ev.url); as eventUrl) {
                   <a
-                    [href]="ev.url"
+                    [href]="eventUrl"
                     target="_blank"
                     rel="noopener noreferrer"
                     zTooltip="Open original upstream event page in a new tab"
@@ -137,4 +138,5 @@ export class EventsFeedComponent {
 
   protected readonly formatCat = formatCategoryLabel;
   protected readonly accentBar = severityAccentBarClass;
+  protected readonly safeUrl = safeExternalUrl;
 }

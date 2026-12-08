@@ -717,6 +717,7 @@ export class RulesViewComponent implements OnDestroy {
   private readonly api = inject(AlertApiService);
 
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
+  private previewSeq = 0;
 
   protected readonly drawerOpen = signal(false);
   protected readonly searchQuery = signal('');
@@ -804,8 +805,12 @@ export class RulesViewComponent implements OnDestroy {
   protected readonly accentBar = severityAccentBarClass;
   protected readonly channelIcon = getChannelIcon;
 
+  private readonly channelMap = computed(
+    () => new Map(this.state.channels().map((c) => [c.id, c])),
+  );
+
   protected resolveRuleChannels(rule: AlertRule) {
-    const map = new Map(this.state.channels().map((c) => [c.id, c]));
+    const map = this.channelMap();
     return rule.channelIds
       .map((id) => map.get(id))
       .filter((c): c is NonNullable<typeof c> => Boolean(c));
@@ -874,6 +879,11 @@ export class RulesViewComponent implements OnDestroy {
   }
 
   protected closeDrawer(): void {
+    if (this.previewTimer) {
+      clearTimeout(this.previewTimer);
+      this.previewTimer = null;
+    }
+    this.previewSeq += 1;
     this.drawerOpen.set(false);
     this.formError.set(null);
   }
@@ -962,6 +972,7 @@ export class RulesViewComponent implements OnDestroy {
   }
 
   protected async runDryRunPreview(): Promise<void> {
+    const seq = ++this.previewSeq;
     this.previewLoading.set(true);
     try {
       const d = this.draft();
@@ -975,11 +986,15 @@ export class RulesViewComponent implements OnDestroy {
           metricMinValue: d.metricMinValue,
         }),
       );
+      if (seq !== this.previewSeq) return;
       this.previewResult.set(res);
     } catch {
+      if (seq !== this.previewSeq) return;
       this.state.notify('error', 'Failed to evaluate dry-run preview.');
     } finally {
-      this.previewLoading.set(false);
+      if (seq === this.previewSeq) {
+        this.previewLoading.set(false);
+      }
     }
   }
 

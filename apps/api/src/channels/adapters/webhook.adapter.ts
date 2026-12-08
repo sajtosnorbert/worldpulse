@@ -145,6 +145,7 @@ export class WebhookChannelAdapter implements NotificationChannelAdapter {
         method: 'POST',
         headers,
         body: JSON.stringify(rendered.payload.body),
+        redirect: 'error',
         signal: AbortSignal.timeout(5000),
       });
 

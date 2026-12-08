@@ -190,6 +190,7 @@ export class SlackChannelAdapter implements NotificationChannelAdapter {
           text: rendered.previewText,
           blocks: rendered.payload.blocks,
         }),
+        redirect: 'error',
         signal: AbortSignal.timeout(5000),
       });
 

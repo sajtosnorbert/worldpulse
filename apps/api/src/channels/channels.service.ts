@@ -170,22 +170,31 @@ export class ChannelsService {
     if (actor && actor.role !== 'admin' && existing.userId !== actor.id) {
       throw new ForbiddenException('You can only delete your own channels.');
     }
-    this.sqlite.connection.prepare('DELETE FROM user_channels WHERE id = ?').run(id);
 
-    // Cleanly detach deleted channel ID from any alert rules referencing it
-    const rules = this.sqlite.connection
-      .prepare('SELECT id, channel_ids_json FROM alert_rules')
-      .all() as Array<{ id: string; channel_ids_json: string }>;
+    const db = this.sqlite.connection;
+    db.exec('BEGIN');
+    try {
+      db.prepare('DELETE FROM user_channels WHERE id = ?').run(id);
 
-    const updateRule = this.sqlite.connection.prepare(
-      'UPDATE alert_rules SET channel_ids_json = ?, updated_at = ? WHERE id = ?',
-    );
-    const now = new Date().toISOString();
-    for (const rule of rules) {
-      const ids = JSON.parse(rule.channel_ids_json) as string[];
-      if (ids.includes(id)) {
-        updateRule.run(JSON.stringify(ids.filter((cid) => cid !== id)), now, rule.id);
+      // Cleanly detach deleted channel ID from any alert rules owned by this user
+      const rules = db
+        .prepare('SELECT id, channel_ids_json FROM alert_rules WHERE user_id = ?')
+        .all(existing.userId) as Array<{ id: string; channel_ids_json: string }>;
+
+      const updateRule = db.prepare(
+        'UPDATE alert_rules SET channel_ids_json = ?, updated_at = ? WHERE id = ?',
+      );
+      const now = new Date().toISOString();
+      for (const rule of rules) {
+        const ids = JSON.parse(rule.channel_ids_json) as string[];
+        if (ids.includes(id)) {
+          updateRule.run(JSON.stringify(ids.filter((cid) => cid !== id)), now, rule.id);
+        }
       }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
     }
 
     return { deleted: true };

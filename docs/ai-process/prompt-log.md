@@ -411,6 +411,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Styled `z-sonner [data-sonner-toaster] [data-sonner-toast][data-styled='true']` and `[data-close-button]` in `apps/web/src/app/shared/components/sonner/sonner.component.ts` to reserve right padding (`padding-inline-end: 36px`), center the close button inside the right edge (`inset-inline-end: 10px; top: 50%; transform: translateY(-50%)`), and inherit each rich-color toast's text color with a subtle hover tint.
   - Verified live in Chrome screenshot, `npm run build:web`, and `npm run test:web` (`22/22`).
 
+---
+
+## Prompt #032 — Full-Stack Code Quality, Security & Best-Practices Review
+- **Timestamp:** 2026-12-08 13:52 (+01:00)
+- **Phase:** Post-M5 Senior Code Review & Hardening
+- **Prompt (verbatim):**
+  > review the codebase (also check against code quality, best practices) and fix if applicable
+- **Intent:** Perform a comprehensive backend + frontend review against security, concurrency, Angular 19/Signals best practices, and maintainability, fixing every concrete issue found.
+- **AI Output Summary:**
+  - Audited NestJS services, adapters, guards, and Angular views/services, identifying and fixing 8 concrete issues (`CV-035`): outbound webhook SSRF redirect blocking (`redirect: 'error'`) & CGNAT IPv4 range, `markRead` orphaned-rule ownership check & cross-user channel dispatch guard, atomic SQLite channel-delete transaction & pausing rules with 0 remaining channels, `simulateEvent` input + `http(s)` URL validation & `autoPollInFlight` concurrency guard, `RulesViewComponent` dry-run preview sequence guard (`previewSeq`) + memoized `channelMap`, `LoginViewComponent` `computed()` accounts & protocol-relative open-redirect guard, CSV formula-injection neutralization in `exportAuditCsv()`, `takeUntilDestroyed()` router cleanup in `AppStateService`, and `safeExternalUrl()` UI helper.
+  - Added Jest + Karma regression tests (`24/24` Jest, `23/23` Karma) and verified `npm run typecheck`, `npm run build:api`, and `npm run build:web`.
+
+
 
 
 

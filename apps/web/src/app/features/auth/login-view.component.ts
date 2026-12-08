@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -220,8 +220,9 @@ export class LoginViewComponent implements OnInit {
     },
   ];
 
-  protected readonly accounts = () =>
-    this.auth.demoAccounts().length > 0 ? this.auth.demoAccounts() : this.fallbackAccounts;
+  protected readonly accounts = computed(() =>
+    this.auth.demoAccounts().length > 0 ? this.auth.demoAccounts() : this.fallbackAccounts,
+  );
 
   ngOnInit(): void {
     void this.auth.loadDemoAccounts();
@@ -249,14 +250,18 @@ export class LoginViewComponent implements OnInit {
 
   private async finishLogin(role: 'user' | 'admin'): Promise<void> {
     const redirect = this.route.snapshot.queryParamMap.get('redirect');
-    const target =
-      redirect && redirect.startsWith('/') && redirect !== '/login'
-        ? redirect === '/admin' && role !== 'admin'
-          ? '/rules'
-          : redirect
-        : role === 'admin'
-          ? '/admin'
-          : '/rules';
+    const isSafeRelativeRedirect =
+      Boolean(redirect) &&
+      redirect!.startsWith('/') &&
+      !redirect!.startsWith('//') &&
+      redirect !== '/login';
+    const target = isSafeRelativeRedirect
+      ? redirect === '/admin' && role !== 'admin'
+        ? '/rules'
+        : redirect!
+      : role === 'admin'
+        ? '/admin'
+        : '/rules';
     this.state.resetForAccountSwitch();
     await this.router.navigateByUrl(target);
     void this.state.refreshAll();
