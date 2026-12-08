@@ -373,6 +373,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Added `packages/shared/tsconfig.json` (fixing 4 ES5-fallback `TS2339` errors in `packages/shared/src/constants.ts`), added `"typeRoots": ["./node_modules/@types"]` to `apps/api/tsconfig.json` and `apps/web/tsconfig.json` (fixing 115 Jest + 78 Jasmine root-resolution errors), removed the accidental circular `"world-alert-platform": "file:../.."` dependency & junctions in `apps/api` and `packages/shared`, cleaned up 2 `TS6133` unused-local errors in `select.component.ts`, and added a root `npm run typecheck` script.
   - Verified 0 TypeScript errors across all 154 files, 0 Angular template errors, `23/23` Jest tests, `21/21` Karma tests, and clean production builds.
 
+---
+
+## Prompt #029 — Theme-Aligned Slack Block Kit & Webhook JSON Preview Cards
+- **Timestamp:** 2026-12-08 13:34 (+01:00)
+- **Phase:** Post-M5 Dual-Theme Visual Consistency
+- **Prompt (verbatim):**
+  > in notification inbox the #world-alerts has the same style in dark/light mode
+- **Intent:** Replace hardcoded dark-only colors on the Slack Block Kit (`#world-alerts`) and Webhook JSON preview cards in `NotificationPreviewComponent` with semantic theme tokens so all three payload preview formats adapt cleanly to both Light and Dark modes.
+- **AI Output Summary:**
+  - Updated `@case ('slack_blocks')` and `@default` (Webhook JSON) in `apps/web/src/app/shared/ui/notification-preview.component.ts` to use semantic surface/text tokens (`bg-card dark:bg-background/60`, `bg-surface-subtle`, `border-border`, `text-foreground`, `text-muted-foreground`), reusable `<app-badge tone="neutral">` pills, and `<a z-button zType="outline" zSize="xs">` action links.
+  - Verified with `npm run typecheck`, `npm run build:web`, and `npm run test:web` (`21/21` passing).
+
+
 
 
 

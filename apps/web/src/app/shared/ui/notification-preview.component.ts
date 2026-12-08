@@ -88,39 +88,35 @@ interface SlackBlock {
         }
 
         @case ('slack_blocks') {
-          <!-- Authentic Slack Block Kit Frame -->
-          <div class="overflow-hidden rounded-lg border border-border bg-[#1a1d21] text-[#d1d2d3] shadow-xs">
-            <div class="flex items-center justify-between border-b border-white/10 bg-[#121016] px-4 py-2 text-xs">
-              <span class="font-semibold text-white">{{ slackPayload().channel }}</span>
-              <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                Block Kit
-              </span>
+          <!-- Theme-aligned Slack Block Kit Frame (adapts to Light & Dark mode) -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-xs dark:bg-background/60">
+            <div class="flex items-center justify-between border-b border-border bg-surface-subtle px-4 py-2.5 text-xs">
+              <span class="font-semibold text-foreground">{{ slackPayload().channel }}</span>
+              <app-badge tone="neutral">Block Kit</app-badge>
             </div>
             <div class="flex gap-3 p-4">
-              <div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-sky-500/20 font-mono text-xs font-bold text-sky-400 ring-1 ring-sky-500/30">
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-sky-500/15 font-mono text-xs font-bold text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-500/20 dark:text-sky-400">
                 WP
               </div>
               <div class="min-w-0 flex-1 space-y-2 border-l-2 border-sky-500 pl-3">
                 <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold text-white">{{ slackPayload().username }}</span>
-                  <span class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-300">
-                    APP
-                  </span>
+                  <span class="text-sm font-bold text-foreground">{{ slackPayload().username }}</span>
+                  <app-badge tone="neutral">APP</app-badge>
                 </div>
 
                 @for (block of slackBlocks(); track $index) {
                   @if (block.type === 'header' && block.text) {
-                    <div class="text-sm font-semibold leading-snug text-white">
+                    <div class="text-sm font-semibold leading-snug text-foreground">
                       {{ block.text.text }}
                     </div>
                   }
                   @if (block.type === 'section' && block.text) {
-                    <p class="text-[13px] leading-relaxed text-[#d1d2d3]">
+                    <p class="text-[13px] leading-relaxed text-foreground/85">
                       {{ block.text.text }}
                     </p>
                   }
                   @if (block.type === 'context' && block.elements) {
-                    <div class="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-[#9b9ea4]">
+                    <div class="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
                       @for (el of block.elements; track $index) {
                         <span>{{ formatMrkdwn(el.text) }}</span>
                       }
@@ -131,10 +127,12 @@ interface SlackBlock {
                       @for (el of block.elements; track $index) {
                         @if (el.url) {
                           <a
+                            z-button
+                            zType="outline"
+                            zSize="xs"
                             [href]="el.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex items-center rounded border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-white/10"
                           >
                             {{ getActionText(el.text) }} ↗
                           </a>
@@ -149,14 +147,13 @@ interface SlackBlock {
         }
 
         @default {
-          <div class="overflow-hidden rounded-lg border border-border bg-[#0d1017] text-slate-100">
-            <div class="flex items-center justify-between border-b border-white/10 px-3.5 py-2 text-xs">
-              <span class="truncate font-mono text-emerald-400">{{ rendered()!.previewText }}</span>
-              <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                JSON
-              </span>
+          <!-- Theme-aligned Webhook JSON Frame (adapts to Light & Dark mode) -->
+          <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-xs dark:bg-background/60">
+            <div class="flex items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3.5 py-2 text-xs">
+              <span class="truncate font-mono text-emerald-700 dark:text-emerald-400">{{ rendered()!.previewText }}</span>
+              <app-badge tone="neutral">JSON</app-badge>
             </div>
-            <pre class="max-h-72 overflow-auto p-4 font-mono text-xs leading-relaxed text-slate-200">{{ rendered()!.payload | json }}</pre>
+            <pre class="max-h-72 overflow-auto p-4 font-mono text-xs leading-relaxed text-foreground/90">{{ rendered()!.payload | json }}</pre>
           </div>
         }
       }
