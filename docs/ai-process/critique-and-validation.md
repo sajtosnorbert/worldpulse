@@ -20,6 +20,9 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-010** | M4 | Data Integrity Audit | Audited `RulesService` & `AdminController` input validation | **Caught 2 shortcuts:** (1) `createRule` accepted nonexistent `channelIds` that silently failed later during dispatch; (2) `/api/admin/events/simulate` did not validate `category`/`severity` enums. Fixed both and added regression test. |
 | **CV-011** | M4 | Performance / Bundle Audit | Initial Angular build exceeded 500 kB budget (539.34 kB warning) | **Fixed via `@defer`:** Deferred `AdminViewComponent`, `ChannelsViewComponent`, `InboxViewComponent`, and `EventsFeedComponent`, bringing initial bundle down to **498.69 kB** with zero warnings. |
 | **CV-012** | M4 | UX Safety Audit | Audited destructive buttons in Rules & Channels views | **Caught missing safeguard:** Delete buttons executed immediately on 1 click. Replaced with inline 2-step `Cancel / Confirm Delete` safeguard to prevent accidental data loss. |
+| **CV-013** | M5 | Runtime Build Sanity Check | Booted compiled `apps/api/dist/main.js` for E2E verification | **Caught broken build output path:** `tsconfig.json` included `test/**/*`, causing `tsc` to emit `dist/src/main.js` instead of `dist/main.js`. Added dedicated `tsconfig.build.json` (`rootDir: "./src"`). |
+| **CV-014** | M5 | Runtime NestJS DI Crash | Started real `NestFactory.create(AppModule)` | **Caught DI crash missed by unit tests:** `SqliteService(customDbPath?: string)` lacked `@Optional() @Inject(SQLITE_DB_PATH)`, crashing NestJS DI with `UnknownDependenciesException`. Fixed and added `app-di.spec.ts` bootstrap regression test. |
+| **CV-015** | M5 | Live Browser DevTools Audit | Inspected live app in Chrome DevTools @ 1440×900 | **Caught real a11y & layout polish issues:** 3 filter controls lacked `id`/`name`, `z-switch` controls used generic `"toggle switch"` screen-reader names, and minor card button baseline / grammar polish. Fixed all 4 items. |
 
 ---
 
@@ -104,6 +107,24 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Context:** Clicking "Delete" on an Alert Rule or Notification Channel triggered immediate deletion with no confirmation step.
 - **Action Taken:** Added inline two-step `Cancel / Confirm Delete` controls in both `RulesViewComponent` and `ChannelsViewComponent`.
 
----
+### CV-013 — Broken Production Entrypoint Path (`dist/src/main.js` vs `dist/main.js`)
+- **Phase:** Milestone 5 (Live Runtime Smoke Test)
+- **Context:** Despite `tsc` succeeding and 17/17 Jest tests passing, running `npm --prefix apps/api run start` (`node dist/main.js`) threw `MODULE_NOT_FOUND`.
+- **Root Cause:** `apps/api/tsconfig.json` included both `src/**/*` and `test/**/*`, so TypeScript preserved directory roots and emitted `dist/src/main.js`.
+- **Action Taken:** Created `apps/api/tsconfig.build.json` (`rootDir: "./src"`, excluding tests) and updated `apps/api/package.json` `build` script.
 
-*(Final live browser E2E verification & screenshot audit added below in Milestone 4/5.)*
+### CV-014 — NestJS DI Crash Missed by Direct-Instantiation Integration Tests
+- **Phase:** Milestone 5 (Live Runtime Smoke Test)
+- **Context:** Starting the compiled NestJS server threw `UnknownDependenciesException: Nest can't resolve dependencies of the SqliteService (?)`.
+- **Root Cause:** Our Jest integration test instantiated `new SqliteService(':memory:')` directly without NestJS DI, masking the missing `@Optional() @Inject(SQLITE_DB_PATH)` decorator on the constructor parameter.
+- **Action Taken:** Added `@Optional() @Inject(SQLITE_DB_PATH)` to `SqliteService`, verified live server startup on port 3000, and added `apps/api/test/app-di.spec.ts` using `Test.createTestingModule({ imports: [AppModule] })` so DI regressions fail `npm test`.
+
+### CV-015 — Live Chrome DevTools E2E Verification & Accessibility Fixes
+- **Phase:** Milestone 5 (Live Browser E2E Verification)
+- **Context:** Tested all 5 end-to-end user & admin workflows in Chrome (`1440x900`) against the live NestJS API (`98/98` requests `200`/`201`/`304`, `0` app console errors) and captured screenshots (`docs/ai-process/screenshots/01-*.png` through `05-*.png`).
+- **Findings Caught by DevTools:**
+  1. 3 filter controls (`rules-search-input`, `admin-status-filter`, `admin-channel-filter`) were flagged for missing `id`/`name` attributes.
+  2. `<z-switch>` elements fell back to generic `"toggle switch"` accessible labels instead of contextual names.
+  3. Channel type cards had slightly misaligned bottom buttons due to 1-line vs 2-line descriptions, and `"natural disasters reaches"` had a plural verb agreement typo.
+- **Action Taken:** Fixed all `id`/`name` attributes, added `<span class="sr-only">` contextual labels inside every `<z-switch>`, aligned channel card heights, and fixed rule summary grammar.
+

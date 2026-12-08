@@ -1,0 +1,95 @@
+# WorldPulse — World Event Alerting Platform
+
+> **Assignment:** Feature Design & Build from a Vague Brief (Sonrisa)  
+> **Stack:** TypeScript · NestJS · SQLite (`node:sqlite`) · Angular 19 (Standalone + Signals) · Tailwind CSS v4 · Zard UI (`zard-cli`)  
+> **Scope:** 8-hour focused build with a stronger frontend emphasis and full process documentation.
+
+---
+
+## Start Here for Reviewers (Process Artifacts First)
+
+Per the assignment brief, **how this solution was scoped, directed, challenged, and validated** is the core submission. Start with these documents in order:
+
+1. **[Plan of Attack (`docs/00-plan-of-attack.md`)](docs/00-plan-of-attack.md)** — Committed *before* any application code (`d9d8357`). Defines deliverables, 8-hour milestone plan, explicit non-goals, and upfront risks.
+2. **[Problem Framing & Scope (`docs/01-problem-framing.md`)](docs/01-problem-framing.md)** — Deconstructs the 4-sentence PM brief into open questions, working assumptions, personas, and MVP boundaries.
+3. **[Architecture & Data Model (`docs/02-architecture.md`)](docs/02-architecture.md)** — End-to-end event pipeline, SQLite schema, REST API surface, and backend + frontend pluggable channel design.
+4. **[Architecture Decision Records (`docs/decisions/`)](docs/decisions/)**
+   - [ADR-001: Tech Stack & Zero-Setup `node:sqlite`](docs/decisions/ADR-001-tech-stack-and-sqlite.md)
+   - [ADR-002: Defining "Something Important" & Hybrid Event Sources](docs/decisions/ADR-002-importance-model-and-event-sources.md)
+   - [ADR-003: Pluggable Channel Registry, Schema-Driven UI & Delivery Guarantees](docs/decisions/ADR-003-channel-extensibility-and-delivery-guarantees.md)
+   - [ADR-004: Auth Boundary & Admin Operations Scope](docs/decisions/ADR-004-auth-boundary-and-admin-scope.md)
+5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **15 concrete verification entries (CV-001 to CV-015)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS schema surprises, NestJS DI crashes, bundle budget warnings, and Chrome DevTools a11y fixes caught and resolved.
+6. **[Complete Prompt History (`docs/ai-process/prompt-log.md`)](docs/ai-process/prompt-log.md)** — Verbatim log of prompts with intent, outputs, and steering notes.
+7. **[Scratch & Empirical Preflight Evidence (`docs/ai-process/scratch/`)](docs/ai-process/scratch/)** — Runtime `node:sqlite` + live USGS GeoJSON inspection script and captured real API sample.
+
+---
+
+## Key Product & Architectural Highlights
+
+- **Full-Stack Channel Extensibility (`Email`, `Slack`, + `Generic Webhook` proof):**
+  - Backend uses NestJS multi-provider DI (`CHANNEL_ADAPTERS` → `ChannelRegistryService`).
+  - Each adapter declares its own `configSchema: ChannelConfigField[]`.
+  - Angular renders channel configuration forms **dynamically from the backend schema** (`SchemaChannelFormComponent`), so adding SMS, Teams, or PagerDuty requires zero frontend form rewrites.
+- **Interactive Rule Builder with "Test Against Recent Events" Dry-Run:**
+  - Live human-readable rule summary + non-destructive dry-run matching (`POST /api/rules/preview`) showing *which* stored world events match and *why*.
+- **Zero-Friction Sandbox Mode + Rich Previews (Optional Live Delivery):**
+  - Works immediately with **zero API keys or SMTP credentials** — rendered **Email** and **Slack Block Kit** cards are captured and inspectable in the Notification Inbox, while real Slack Webhook POSTs work in Live mode (with IPv4 + IPv6 SSRF protection).
+- **Live Keyless Data + Deterministic Simulator:**
+  - Polls the live **USGS Earthquake GeoJSON API** (`4.5_day.geojson`) with `(source, externalId)` deduplication, paired with an **Admin Event Simulator** for Breaking News, Market Movements, and Natural Disasters.
+- **Actionable Admin Operations View:**
+  - Real-time KPIs, live USGS poll telemetry, 1-click Event Simulator, global per-channel **Kill Switches**, and a responsive Delivery Audit Log with **1-click Retry** recovery.
+
+---
+
+## Live Verification Screenshots
+
+### 1. User Alert Rules Workspace
+![User Alert Rules](docs/ai-process/screenshots/01-user-rules.png)
+
+### 2. Alert Rule Builder + Live Dry-Run Preview
+![Rule Builder Dry-Run](docs/ai-process/screenshots/02-rule-builder-dryrun.png)
+
+### 3. Pluggable Channels & Live Slack Block Kit Test Preview
+![Channels and Test Preview](docs/ai-process/screenshots/03-channels-test-preview.png)
+
+### 4. Notification Inbox (Email & Slack Block Kit Preview)
+![Notification Inbox](docs/ai-process/screenshots/04-notification-inbox.png)
+
+### 5. Admin Operations Dashboard (KPIs, Simulator, Kill Switches & Audit Log)
+![Admin Dashboard](docs/ai-process/screenshots/05-admin-dashboard.png)
+
+---
+
+## Quick Start (Zero External Setup)
+
+### Prerequisites
+- **Node.js 22.5+** (built-in `node:sqlite`; tested on Node `v25.7.0`)
+- No Docker, no external database, and no API keys required.
+
+### 1. Install Dependencies
+```bash
+npm --prefix apps/api install
+npm --prefix apps/web install
+```
+
+### 2. Start Backend & Frontend (2 terminals)
+```bash
+# Terminal 1 — NestJS API on http://localhost:3000/api (Swagger: /api/docs)
+npm run dev:api
+
+# Terminal 2 — Angular + Zard UI on http://localhost:4200
+npm run dev:web
+```
+
+Open **http://localhost:4200** — the SQLite database auto-seeds realistic rules, channels, world events, and deliveries (including 1 failed webhook delivery so you can immediately test **Admin View → Retry**!).
+
+### 3. Run Automated Tests & Production Builds
+```bash
+# Backend: Jest unit, contract, SQLite pipeline & NestJS DI tests (18 tests)
+npm run test:api
+npm run build:api
+
+# Frontend: Karma/Jasmine component tests + Angular production build
+npm --prefix apps/web test -- --watch=false --browsers=ChromeHeadless
+npm run build:web
+```
