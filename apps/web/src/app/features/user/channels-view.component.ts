@@ -74,8 +74,8 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
       <!-- Available Pluggable Channel Adapters -->
       <div class="grid gap-4 md:grid-cols-3">
         @for (ct of state.channelTypes(); track ct.type) {
-          <z-card class="p-4 flex flex-col justify-between gap-3">
-            <div class="space-y-2">
+          <z-card class="p-4 flex h-full flex-col justify-between gap-3">
+            <div class="space-y-2 flex-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-800">
@@ -138,7 +138,9 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
                   [zId]="'ch-active-' + ch.id"
                   [zChecked]="ch.isActive"
                   (zCheckedChange)="toggleChannelActive(ch, $event)"
-                />
+                >
+                  <span class="sr-only">Toggle {{ ch.label }}</span>
+                </z-switch>
               </div>
 
               @if (ch.config['simulateFailure'] === true) {

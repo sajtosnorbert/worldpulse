@@ -1,17 +1,18 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { DatabaseSync } from 'node:sqlite';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export const DEFAULT_DEMO_USER_ID = 'user-demo-1';
+export const SQLITE_DB_PATH = Symbol('SQLITE_DB_PATH');
 
 @Injectable()
 export class SqliteService implements OnModuleInit, OnModuleDestroy {
   private db!: DatabaseSync;
   private readonly dbPath: string;
 
-  constructor(customDbPath?: string) {
+  constructor(@Optional() @Inject(SQLITE_DB_PATH) customDbPath?: string) {
     this.dbPath =
       customDbPath ??
       process.env.SQLITE_DB_PATH ??

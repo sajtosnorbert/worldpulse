@@ -100,6 +100,8 @@ import { formatCategoryLabel, SeverityBadgeComponent } from '@/shared/ui/severit
             class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
           />
           <input
+            id="rules-search-input"
+            name="rulesSearch"
             type="search"
             aria-label="Filter alert rules"
             placeholder="Search rules by name or keyword..."
@@ -162,7 +164,9 @@ import { formatCategoryLabel, SeverityBadgeComponent } from '@/shared/ui/severit
                     [zId]="'rule-toggle-' + rule.id"
                     [zChecked]="rule.isActive"
                     (zCheckedChange)="toggleRuleActive(rule, $event)"
-                  />
+                  >
+                    <span class="sr-only">Toggle {{ rule.name }}</span>
+                  </z-switch>
                 </div>
 
                 @if (rule.keywords.length > 0) {
@@ -609,10 +613,12 @@ export class RulesViewComponent {
 
   protected readonly humanSummary = computed(() => {
     const d = this.draft();
-    const catLabel =
-      d.category === 'all' ? 'any world event' : formatCategoryLabel(d.category).toLowerCase();
+    const catPhrase =
+      d.category === 'all'
+        ? 'any world event reaches'
+        : `${formatCategoryLabel(d.category).toLowerCase()} reach`;
     const parts: string[] = [
-      `Notify via ${d.channelIds.length} channel(s) when ${catLabel} reaches at least ${d.minSeverity.toUpperCase()} severity`,
+      `Notify via ${d.channelIds.length} channel(s) when ${catPhrase} at least ${d.minSeverity.toUpperCase()} severity`,
     ];
     if (d.keywords.length > 0) {
       parts.push(`matching keywords [${d.keywords.join(', ')}]`);

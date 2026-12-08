@@ -286,8 +286,8 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 
         <!-- Global Channel Kill Switches -->
         <z-card class="p-5 space-y-4 lg:col-span-5">
-          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <ng-icon name="lucidePower" class="text-slate-700" />
+          <div class="flex items-start gap-2 border-b border-slate-100 pb-3">
+            <ng-icon name="lucidePower" class="mt-0.5 text-slate-700 shrink-0" />
             <div>
               <h3 class="font-semibold text-slate-900">Global Channel Kill Switches</h3>
               <p class="text-xs text-slate-500">
@@ -326,7 +326,9 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                   [zId]="'kill-switch-' + ct.type"
                   [zChecked]="ct.globallyEnabled"
                   (zCheckedChange)="toggleKillSwitch(ct, $event)"
-                />
+                >
+                  <span class="sr-only">Toggle {{ ct.displayName }} global kill switch</span>
+                </z-switch>
               </div>
             }
           </div>
@@ -347,6 +349,8 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 
           <div class="flex flex-wrap items-center gap-2">
             <select
+              id="admin-status-filter"
+              name="adminStatusFilter"
               aria-label="Filter deliveries by status"
               [value]="statusFilter()"
               (change)="statusFilter.set($any($event.target).value)"
@@ -359,6 +363,8 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
             </select>
 
             <select
+              id="admin-channel-filter"
+              name="adminChannelFilter"
               aria-label="Filter deliveries by channel"
               [value]="channelFilter()"
               (change)="channelFilter.set($any($event.target).value)"
