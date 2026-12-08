@@ -2,9 +2,6 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DeliveryRecord } from '@/core/models/alert.models';
 import { AppStateService } from '@/core/services/app-state.service';
-import { ZardBadgeComponent } from '@/shared/components/badge';
-import { ZardButtonComponent } from '@/shared/components/button';
-import { ZardCardComponent } from '@/shared/components/card';
 import { ZardEmptyComponent } from '@/shared/components/empty';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
@@ -14,9 +11,6 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
   standalone: true,
   imports: [
     DatePipe,
-    ZardBadgeComponent,
-    ZardButtonComponent,
-    ZardCardComponent,
     ZardEmptyComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
@@ -24,126 +18,143 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 class="text-xl font-semibold tracking-tight text-slate-900">Notification Inbox</h2>
-          <p class="text-sm text-slate-500">
-            Inspect triggered alerts and preview the exact Email, Slack Block Kit, and Webhook payloads captured by the pipeline.
+          <h2 class="text-lg font-semibold tracking-tight text-foreground">Notification Inbox</h2>
+          <p class="text-xs text-muted-foreground">
+            Delivery history and rendered message payloads across Email, Slack, and Webhook channels.
           </p>
         </div>
 
-        <div class="flex flex-wrap gap-1.5">
+        <div
+          class="inline-flex items-center rounded-md border border-border bg-card p-0.5"
+          role="group"
+          aria-label="Filter notifications by status"
+        >
           @for (st of statusFilters; track st) {
             <button
-              z-button
               type="button"
-              zSize="sm"
-              [zType]="statusFilter() === st ? 'default' : 'outline'"
               (click)="statusFilter.set(st)"
+              class="rounded px-2.5 py-1 font-mono text-[11px] font-medium uppercase transition-colors"
+              [class]="
+                statusFilter() === st
+                  ? 'bg-secondary text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              "
             >
-              {{ st === 'all' ? 'All' : st.toUpperCase() }}
+              {{ st }}
             </button>
           }
         </div>
       </div>
 
       @if (filteredDeliveries().length === 0) {
-        <z-card class="p-8">
+        <div class="rounded-lg border border-border bg-card p-10">
           <z-empty
-            zTitle="No notifications in this view"
-            zDescription="Switch to Admin View to poll the live USGS feed or inject a simulated world event."
+            zTitle="No notifications match this filter"
+            zDescription="Open Admin Console to poll live USGS events or trigger a simulated incident."
           />
-        </z-card>
+        </div>
       } @else {
-        <div class="grid gap-5 lg:grid-cols-12">
-          <!-- Left: Delivery List -->
-          <div class="space-y-2.5 lg:col-span-5">
+        <!-- Unified Split Master-Detail Frame (Linear Inbox Style) -->
+        <div class="grid overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-12">
+          <!-- Left Feed -->
+          <div class="divide-y divide-border border-b border-border lg:col-span-5 lg:border-b-0 lg:border-r lg:max-h-[680px] lg:overflow-y-auto">
             @for (item of filteredDeliveries(); track item.id) {
               <button
                 type="button"
                 (click)="selectedId.set(item.id)"
-                class="w-full text-left rounded-xl border p-3.5 transition space-y-1.5"
+                class="relative w-full px-4 py-3.5 text-left transition-colors space-y-1.5"
                 [class]="
                   activeDelivery()?.id === item.id
-                    ? 'border-slate-900 bg-white ring-2 ring-slate-900/10'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'bg-surface-subtle'
+                    : 'hover:bg-surface-subtle/50'
                 "
               >
+                @if (activeDelivery()?.id === item.id) {
+                  <span class="absolute inset-y-0 left-0 w-0.5 bg-sky-500" aria-hidden="true"></span>
+                }
+
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <z-badge zType="outline">{{ item.channelType.toUpperCase() }}</z-badge>
-                    <z-badge [zType]="statusBadgeType(item.status)">
-                      {{ item.status.toUpperCase() }}
-                    </z-badge>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="size-2 rounded-full"
+                      [class]="statusDotClass(item.status)"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {{ item.channelType }} · {{ item.status }}
+                    </span>
                   </div>
-                  <span class="text-[11px] text-slate-400">
-                    {{ item.createdAt | date: 'shortTime' }}
+                  <span class="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    {{ item.createdAt | date: 'HH:mm' }}
                   </span>
                 </div>
 
-                <div class="text-sm font-semibold text-slate-900 line-clamp-2">
+                <div class="text-xs font-medium text-foreground line-clamp-2 leading-snug">
                   {{ item.eventTitle ?? item.eventId }}
                 </div>
 
-                <div class="text-xs text-slate-500 truncate">
-                  Rule: {{ item.ruleName ?? item.ruleId }} · {{ item.channelLabel ?? item.channelType }}
+                <div class="truncate text-[11px] text-muted-foreground">
+                  {{ item.ruleName ?? item.ruleId }} → {{ item.channelLabel ?? item.channelType }}
                 </div>
 
                 @if (item.lastError) {
-                  <div class="text-xs font-medium text-red-600 line-clamp-1">
-                    Error: {{ item.lastError }}
+                  <div class="truncate font-mono text-[11px] text-rose-500">
+                    {{ item.lastError }}
                   </div>
                 }
                 @if (item.suppressionReason) {
-                  <div class="text-xs font-medium text-amber-700">
-                    Suppressed: {{ item.suppressionReason }}
+                  <div class="font-mono text-[11px] text-amber-500">
+                    suppressed: {{ item.suppressionReason }}
                   </div>
                 }
               </button>
             }
           </div>
 
-          <!-- Right: Rendered Message Preview -->
-          <div class="lg:col-span-7">
+          <!-- Right Detail Inspector -->
+          <div class="p-5 lg:col-span-7">
             @if (activeDelivery(); as selected) {
-              <z-card class="p-5 space-y-4 sticky top-20">
-                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      @if (selected.eventSeverity) {
-                        <app-severity-badge [severity]="selected.eventSeverity" />
-                      }
-                      <z-badge [zType]="statusBadgeType(selected.status)">
-                        {{ selected.status.toUpperCase() }}
-                      </z-badge>
-                      <span class="text-xs text-slate-500">
-                        Attempts: {{ selected.attemptCount }}
-                      </span>
-                    </div>
-                    <h3 class="text-base font-semibold text-slate-900">
-                      {{ selected.eventTitle }}
-                    </h3>
-                    <p class="text-xs text-slate-500">
-                      Triggered by <strong>{{ selected.ruleName }}</strong> → {{ selected.channelLabel }}
-                      · {{ selected.createdAt | date: 'medium' }}
-                    </p>
+              <div class="space-y-4">
+                <div class="space-y-1.5 border-b border-border pb-4">
+                  <div class="flex flex-wrap items-center gap-2">
+                    @if (selected.eventSeverity) {
+                      <app-severity-badge [severity]="selected.eventSeverity" />
+                    }
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                      [class]="statusPillClass(selected.status)"
+                    >
+                      {{ selected.status }}
+                    </span>
+                    <span class="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      attempts: {{ selected.attemptCount }} · {{ selected.createdAt | date: 'MMM d, HH:mm:ss' }}
+                    </span>
                   </div>
+                  <h3 class="text-sm font-semibold text-foreground leading-snug">
+                    {{ selected.eventTitle }}
+                  </h3>
+                  <p class="text-xs text-muted-foreground">
+                    Rule: <span class="text-foreground">{{ selected.ruleName }}</span> →
+                    <span class="text-foreground">{{ selected.channelLabel }}</span>
+                  </p>
                 </div>
 
                 @if (selected.lastError) {
-                  <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                    <strong>Delivery Error:</strong> {{ selected.lastError }}
+                  <div class="rounded-md border border-rose-500/25 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-600 dark:text-rose-400">
+                    {{ selected.lastError }}
                   </div>
                 }
 
                 @if (selected.suppressionReason) {
-                  <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                    <strong>Suppressed:</strong> {{ selected.suppressionReason }}
+                  <div class="rounded-md border border-amber-500/25 bg-amber-500/10 px-3 py-2 font-mono text-xs text-amber-700 dark:text-amber-400">
+                    Suppressed ({{ selected.suppressionReason }})
                   </div>
                 }
 
                 <app-notification-preview [rendered]="selected.renderedPayload" />
-              </z-card>
+              </div>
             }
           </div>
         </div>
@@ -175,9 +186,19 @@ export class InboxViewComponent {
     return chosen ?? list[0];
   });
 
-  protected statusBadgeType(status: DeliveryRecord['status']) {
-    if (status === 'failed') return 'destructive' as const;
-    if (status === 'suppressed') return 'outline' as const;
-    return 'secondary' as const;
+  protected statusDotClass(status: DeliveryRecord['status']): string {
+    if (status === 'failed') return 'bg-rose-500';
+    if (status === 'suppressed') return 'bg-amber-500';
+    return 'bg-emerald-500';
+  }
+
+  protected statusPillClass(status: DeliveryRecord['status']): string {
+    if (status === 'failed') {
+      return 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400';
+    }
+    if (status === 'suppressed') {
+      return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+    }
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
   }
 }

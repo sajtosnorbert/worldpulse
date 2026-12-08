@@ -1,24 +1,33 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideActivity,
   lucideBell,
   lucideGlobe,
   lucideInbox,
+  lucideMenu,
+  lucideMoon,
   lucideRadio,
+  lucideRefreshCw,
   lucideSend,
   lucideShield,
-  lucideUser,
+  lucideSun,
   lucideX,
 } from '@ng-icons/lucide';
-import { AppStateService, UserTab } from '@/core/services/app-state.service';
+import { AppStateService, NavSection } from '@/core/services/app-state.service';
 import { AdminViewComponent } from '@/features/admin/admin-view.component';
 import { ChannelsViewComponent } from '@/features/user/channels-view.component';
 import { EventsFeedComponent } from '@/features/user/events-feed.component';
 import { InboxViewComponent } from '@/features/user/inbox-view.component';
 import { RulesViewComponent } from '@/features/user/rules-view.component';
 import { ZardAlertComponent } from '@/shared/components/alert';
-import { ZardBadgeComponent } from '@/shared/components/badge';
 import { ZardButtonComponent } from '@/shared/components/button';
+
+interface NavItem {
+  id: NavSection;
+  label: string;
+  icon: string;
+}
 
 @Component({
   selector: 'app-root',
@@ -26,7 +35,6 @@ import { ZardButtonComponent } from '@/shared/components/button';
   imports: [
     NgIcon,
     ZardButtonComponent,
-    ZardBadgeComponent,
     ZardAlertComponent,
     RulesViewComponent,
     ChannelsViewComponent,
@@ -36,146 +44,273 @@ import { ZardButtonComponent } from '@/shared/components/button';
   ],
   viewProviders: [
     provideIcons({
+      lucideActivity,
       lucideBell,
       lucideGlobe,
       lucideInbox,
+      lucideMenu,
+      lucideMoon,
       lucideRadio,
+      lucideRefreshCw,
       lucideSend,
       lucideShield,
-      lucideUser,
+      lucideSun,
       lucideX,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen flex flex-col bg-slate-50">
-      <!-- Top Navigation Bar -->
-      <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div class="flex items-center gap-3">
-            <div class="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
-              <ng-icon name="lucideRadio" />
+    <div class="flex min-h-screen bg-background text-foreground">
+      <!-- Mobile Sidebar Backdrop -->
+      @if (state.mobileNavOpen()) {
+        <div
+          class="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+          (click)="state.mobileNavOpen.set(false)"
+        ></div>
+      }
+
+      <!-- Persistent Left Sidebar Workspace Rail -->
+      <aside
+        aria-label="Primary navigation"
+        class="fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+        [class]="state.mobileNavOpen() ? 'translate-x-0' : '-translate-x-full'"
+      >
+        <!-- Brand Header -->
+        <div class="flex h-14 items-center justify-between border-b border-sidebar-border px-4">
+          <div class="flex items-center gap-2.5">
+            <div class="flex size-7 items-center justify-center rounded-md bg-sky-500/15 text-sky-500 ring-1 ring-sky-500/30">
+              <ng-icon name="lucideRadio" class="size-4" />
             </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h1 class="text-base font-bold tracking-tight text-slate-900">WorldPulse</h1>
-                <z-badge zType="secondary">Alerting MVP</z-badge>
-              </div>
-              <p class="text-[11px] text-slate-500">
-                Global Event Monitoring · Pluggable Email, Slack & Webhook Delivery
-              </p>
-            </div>
+            <span class="text-sm font-semibold tracking-tight text-sidebar-foreground">
+              WorldPulse
+            </span>
           </div>
 
-          <!-- Instant Role Switcher (Demo Auth Boundary — ADR-004) -->
-          <div
-            class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-1"
-            role="group"
-            aria-label="Workspace perspective switcher"
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            (click)="state.mobileNavOpen.set(false)"
+            class="rounded-md p-1 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground lg:hidden"
           >
+            <ng-icon name="lucideX" class="size-4" />
+          </button>
+        </div>
+
+        <!-- Navigation Groups -->
+        <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+          <!-- Monitoring -->
+          <div class="space-y-1">
+            <div class="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
+              Monitoring
+            </div>
+            @for (item of monitoringNav; track item.id) {
+              <button
+                type="button"
+                (click)="state.navigateTo(item.id)"
+                [attr.aria-current]="state.activeSection() === item.id ? 'page' : null"
+                class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors"
+                [class]="
+                  state.activeSection() === item.id
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                    : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
+                "
+              >
+                <span class="flex items-center gap-2.5">
+                  <ng-icon
+                    [name]="item.icon"
+                    class="size-4"
+                    [class]="state.activeSection() === item.id ? 'text-sky-500' : 'text-muted-foreground'"
+                  />
+                  <span>{{ item.label }}</span>
+                </span>
+                @if (sectionCount(item.id); as count) {
+                  <span class="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {{ count }}
+                  </span>
+                }
+              </button>
+            }
+          </div>
+
+          <!-- Integrations -->
+          <div class="space-y-1">
+            <div class="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
+              Integrations
+            </div>
+            @for (item of integrationNav; track item.id) {
+              <button
+                type="button"
+                (click)="state.navigateTo(item.id)"
+                [attr.aria-current]="state.activeSection() === item.id ? 'page' : null"
+                class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors"
+                [class]="
+                  state.activeSection() === item.id
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                    : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
+                "
+              >
+                <span class="flex items-center gap-2.5">
+                  <ng-icon
+                    [name]="item.icon"
+                    class="size-4"
+                    [class]="state.activeSection() === item.id ? 'text-sky-500' : 'text-muted-foreground'"
+                  />
+                  <span>{{ item.label }}</span>
+                </span>
+                @if (sectionCount(item.id); as count) {
+                  <span class="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {{ count }}
+                  </span>
+                }
+              </button>
+            }
+          </div>
+
+          <!-- Admin / Operations -->
+          <div class="space-y-1">
+            <div class="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
+              Operations
+            </div>
             <button
               type="button"
-              (click)="state.role.set('user')"
-              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+              (click)="state.navigateTo('admin')"
+              [attr.aria-current]="state.activeSection() === 'admin' ? 'page' : null"
+              class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors"
               [class]="
-                state.role() === 'user'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                state.activeSection() === 'admin'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                  : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
               "
             >
-              <ng-icon name="lucideUser" />
-              User View
-            </button>
-            <button
-              type="button"
-              (click)="state.role.set('admin')"
-              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
-              [class]="
-                state.role() === 'admin'
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              "
-            >
-              <ng-icon name="lucideShield" />
-              Admin View
+              <span class="flex items-center gap-2.5">
+                <ng-icon
+                  name="lucideShield"
+                  class="size-4"
+                  [class]="state.activeSection() === 'admin' ? 'text-sky-500' : 'text-muted-foreground'"
+                />
+                <span>Admin Console</span>
+              </span>
               @if (state.failedDeliveryCount() > 0) {
-                <span class="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span class="rounded-full bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-rose-500 ring-1 ring-rose-500/30">
                   {{ state.failedDeliveryCount() }}
                 </span>
               }
             </button>
           </div>
-        </div>
+        </nav>
 
-        <!-- Secondary User Sub-Navigation -->
-        @if (state.role() === 'user') {
-          <nav
-            aria-label="User workspace sections"
-            class="border-t border-slate-100 bg-white"
-          >
-            <div class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
-              @for (tab of userTabs; track tab.id) {
-                <button
-                  type="button"
-                  (click)="state.activeUserTab.set(tab.id)"
-                  [attr.aria-current]="state.activeUserTab() === tab.id ? 'page' : null"
-                  class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition"
-                  [class]="
-                    state.activeUserTab() === tab.id
-                      ? 'border-slate-900 text-slate-900'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  "
-                >
-                  <ng-icon [name]="tab.icon" />
-                  <span>{{ tab.label }}</span>
-                  @if (tabCount(tab.id) !== null) {
-                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                      {{ tabCount(tab.id) }}
-                    </span>
-                  }
-                </button>
-              }
+        <!-- Sidebar Footer: System Status + Theme Toggle + Active Profile -->
+        <div class="border-t border-sidebar-border p-3 space-y-2.5">
+          <!-- Live Telemetry Indicator -->
+          <div class="flex items-center justify-between rounded-md bg-surface-subtle px-2.5 py-1.5 text-[11px]">
+            <span class="flex items-center gap-2 text-muted-foreground">
+              <span class="relative flex size-2">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
+                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+              </span>
+              Pipeline Online
+            </span>
+            <span class="font-mono text-[10px] tabular-nums text-muted-foreground">
+              {{ state.activeRuleCount() }} active
+            </span>
+          </div>
+
+          <!-- Theme Switcher & Account Context -->
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-foreground">
+                {{ state.role() === 'admin' ? 'OP' : 'AR' }}
+              </div>
+              <div class="min-w-0 leading-tight">
+                <div class="truncate text-xs font-medium text-foreground">
+                  {{ state.role() === 'admin' ? 'Ops Admin' : 'Alex Rivera' }}
+                </div>
+                <div class="truncate text-[11px] text-muted-foreground">
+                  {{ state.role() === 'admin' ? 'Admin Mode' : 'Subscriber' }}
+                </div>
+              </div>
             </div>
-          </nav>
-        }
-      </header>
 
-      <!-- Main Content -->
-      <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        @if (state.loadError(); as error) {
-          <div class="mb-6">
-            <z-alert
-              zType="destructive"
-              zTitle="Backend API Unreachable"
-              [zDescription]="error"
-            />
-            <div class="mt-3">
-              <button z-button type="button" zType="outline" (click)="state.refreshAll()">
+            <button
+              type="button"
+              (click)="state.toggleTheme()"
+              [attr.aria-label]="state.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+              [title]="state.theme() === 'dark' ? 'Light theme' : 'Dark theme'"
+              class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-foreground"
+            >
+              <ng-icon [name]="state.theme() === 'dark' ? 'lucideSun' : 'lucideMoon'" class="size-3.5" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Column -->
+      <div class="flex min-w-0 flex-1 flex-col">
+        <!-- Slim Top Utility Header -->
+        <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              (click)="state.mobileNavOpen.set(true)"
+              class="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
+            >
+              <ng-icon name="lucideMenu" class="size-4" />
+            </button>
+            <div class="flex items-center gap-2 text-sm min-w-0">
+              <span class="hidden text-muted-foreground sm:inline">Workspace</span>
+              <span class="hidden text-muted-foreground/50 sm:inline">/</span>
+              <h1 class="truncate font-semibold text-foreground">{{ currentSectionTitle() }}</h1>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              z-button
+              type="button"
+              zType="ghost"
+              zSize="sm"
+              (click)="state.refreshAll()"
+              [zLoading]="state.loading()"
+              class="text-muted-foreground hover:text-foreground"
+            >
+              <ng-icon name="lucideRefreshCw" class="size-3.5" />
+              <span class="hidden sm:inline">Sync</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Content Canvas -->
+        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          @if (state.loadError(); as error) {
+            <div class="mb-6 space-y-3">
+              <z-alert
+                zType="destructive"
+                zTitle="API Connection Error"
+                [zDescription]="error"
+              />
+              <button z-button type="button" zType="outline" zSize="sm" (click)="state.refreshAll()">
                 Retry Connection
               </button>
             </div>
-          </div>
-        }
-
-        @if (state.role() === 'admin') {
-          @defer {
-            <app-admin-view />
-          } @placeholder {
-            <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              Loading Admin Operations Dashboard...
-            </div>
           }
-        } @else {
-          @switch (state.activeUserTab()) {
+
+          @switch (state.activeSection()) {
             @case ('rules') {
-              <app-rules-view />
+              @defer {
+                <app-rules-view />
+              } @placeholder {
+                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                  Loading alert rules...
+                </div>
+              }
             }
             @case ('channels') {
               @defer {
                 <app-channels-view />
               } @placeholder {
-                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-                  Loading Channels...
+                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                  Loading channels...
                 </div>
               }
             }
@@ -183,8 +318,8 @@ import { ZardButtonComponent } from '@/shared/components/button';
               @defer {
                 <app-inbox-view />
               } @placeholder {
-                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-                  Loading Notification Inbox...
+                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                  Loading notification inbox...
                 </div>
               }
             }
@@ -192,41 +327,62 @@ import { ZardButtonComponent } from '@/shared/components/button';
               @defer {
                 <app-events-feed />
               } @placeholder {
-                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-                  Loading World Events...
+                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                  Loading world events...
+                </div>
+              }
+            }
+            @case ('admin') {
+              @defer {
+                <app-admin-view />
+              } @placeholder {
+                <div class="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                  Loading operations console...
                 </div>
               }
             }
           }
-        }
-      </main>
+        </main>
+      </div>
 
-      <!-- Live Toast Announcements -->
+      <!-- Top-Right Live Toasts (never obscures bottom preview/drawer footers) -->
       <div
         aria-live="polite"
         aria-atomic="false"
-        class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+        class="pointer-events-none fixed right-4 top-16 z-50 flex w-full max-w-sm flex-col gap-2"
       >
         @for (toast of state.toasts(); track toast.id) {
           <div
             role="status"
-            class="pointer-events-auto flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium shadow-lg"
+            class="pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md"
             [class]="
               toast.kind === 'error'
-                ? 'border-red-200 bg-red-50 text-red-900'
+                ? 'border-rose-500/30 bg-rose-950/90 text-rose-100 dark:bg-rose-950/90'
                 : toast.kind === 'success'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-slate-200 bg-white text-slate-900'
+                  ? 'border-emerald-500/30 bg-card/95 text-foreground'
+                  : 'border-border bg-card/95 text-foreground'
             "
           >
-            <span>{{ toast.text }}</span>
+            <div class="flex items-start gap-2">
+              <span
+                class="mt-1 size-1.5 shrink-0 rounded-full"
+                [class]="
+                  toast.kind === 'error'
+                    ? 'bg-rose-400'
+                    : toast.kind === 'success'
+                      ? 'bg-emerald-500'
+                      : 'bg-sky-500'
+                "
+              ></span>
+              <span>{{ toast.text }}</span>
+            </div>
             <button
               type="button"
               aria-label="Dismiss notification"
               (click)="state.dismissToast(toast.id)"
-              class="text-slate-400 hover:text-slate-700"
+              class="text-muted-foreground hover:text-foreground"
             >
-              <ng-icon name="lucideX" />
+              <ng-icon name="lucideX" class="size-3.5" />
             </button>
           </div>
         }
@@ -237,19 +393,37 @@ import { ZardButtonComponent } from '@/shared/components/button';
 export class AppComponent implements OnInit {
   protected readonly state = inject(AppStateService);
 
-  protected readonly userTabs: Array<{ id: UserTab; label: string; icon: string }> = [
+  protected readonly monitoringNav: NavItem[] = [
     { id: 'rules', label: 'Alert Rules', icon: 'lucideBell' },
-    { id: 'channels', label: 'Channels', icon: 'lucideSend' },
     { id: 'inbox', label: 'Notification Inbox', icon: 'lucideInbox' },
     { id: 'events', label: 'World Events', icon: 'lucideGlobe' },
   ];
+
+  protected readonly integrationNav: NavItem[] = [
+    { id: 'channels', label: 'Channels', icon: 'lucideSend' },
+  ];
+
+  protected readonly currentSectionTitle = computed(() => {
+    switch (this.state.activeSection()) {
+      case 'rules':
+        return 'Alert Rules';
+      case 'channels':
+        return 'Notification Channels';
+      case 'inbox':
+        return 'Notification Inbox';
+      case 'events':
+        return 'World Events';
+      case 'admin':
+        return 'Admin Console';
+    }
+  });
 
   ngOnInit(): void {
     void this.state.refreshAll();
   }
 
-  protected tabCount(tab: UserTab): number | null {
-    switch (tab) {
+  protected sectionCount(id: NavSection): number | null {
+    switch (id) {
       case 'rules':
         return this.state.rules().length;
       case 'channels':
@@ -258,6 +432,8 @@ export class AppComponent implements OnInit {
         return this.state.deliveries().length;
       case 'events':
         return this.state.events().length;
+      default:
+        return null;
     }
   }
 }

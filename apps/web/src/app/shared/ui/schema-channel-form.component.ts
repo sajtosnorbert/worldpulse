@@ -4,8 +4,7 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
 
 /**
  * Schema-driven dynamic form renderer for Notification Channels.
- * Proves frontend extensibility: adding a new backend ChannelAdapter automatically
- * renders its form controls and validation in Angular with zero UI code changes.
+ * Automatically renders inputs & validation from backend ChannelConfigField descriptors.
  */
 @Component({
   selector: 'app-schema-channel-form',
@@ -17,13 +16,13 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
       @for (field of schema(); track field.key) {
         <div class="space-y-1.5">
           @if (field.type === 'boolean') {
-            <div class="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+            <div class="flex items-start justify-between gap-4 rounded-lg border border-border bg-surface-subtle p-3">
               <div class="space-y-0.5">
-                <label [for]="'ch-field-' + field.key" class="text-sm font-medium text-slate-900">
+                <label [for]="'ch-field-' + field.key" class="text-xs font-medium text-foreground">
                   {{ field.label }}
                 </label>
                 @if (field.helpText) {
-                  <p [id]="'ch-help-' + field.key" class="text-xs text-slate-500">
+                  <p [id]="'ch-help-' + field.key" class="text-[11px] text-muted-foreground">
                     {{ field.helpText }}
                   </p>
                 }
@@ -32,16 +31,18 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
                 [zId]="'ch-field-' + field.key"
                 [zChecked]="getBooleanValue(field.key, field.defaultValue)"
                 (zCheckedChange)="onFieldChange(field.key, $event)"
-              />
+              >
+                <span class="sr-only">{{ field.label }}</span>
+              </z-switch>
             </div>
           } @else {
             <label
               [for]="'ch-field-' + field.key"
-              class="block text-sm font-medium text-slate-800"
+              class="block text-xs font-medium text-foreground"
             >
               {{ field.label }}
               @if (field.required) {
-                <span class="text-red-600" aria-hidden="true">*</span>
+                <span class="text-rose-500" aria-hidden="true">*</span>
               }
             </label>
 
@@ -54,7 +55,7 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
                 [attr.aria-invalid]="errors()[field.key] ? 'true' : null"
                 [attr.aria-describedby]="describedBy(field)"
                 (change)="onSelectChange(field.key, $event)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-2xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
               >
                 @for (opt of field.options ?? []; track opt.value) {
                   <option [value]="opt.value">{{ opt.label }}</option>
@@ -75,12 +76,13 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
                 [attr.aria-invalid]="errors()[field.key] ? 'true' : null"
                 [attr.aria-describedby]="describedBy(field)"
                 (input)="onTextChange(field.key, $event)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20"
+                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-500/20"
+                [class.font-mono]="field.type === 'url' || field.type === 'email'"
               />
             }
 
             @if (field.helpText) {
-              <p [id]="'ch-help-' + field.key" class="text-xs text-slate-500">
+              <p [id]="'ch-help-' + field.key" class="text-[11px] text-muted-foreground">
                 {{ field.helpText }}
               </p>
             }
@@ -89,7 +91,7 @@ import { ZardSwitchComponent } from '@/shared/components/switch';
               <p
                 [id]="'ch-err-' + field.key"
                 role="alert"
-                class="text-xs font-medium text-red-600"
+                class="text-xs font-medium text-rose-500"
               >
                 {{ errors()[field.key] }}
               </p>

@@ -13,6 +13,8 @@ import { AlertApiService } from './alert-api.service';
 
 export type WorkspaceRole = 'user' | 'admin';
 export type UserTab = 'rules' | 'channels' | 'inbox' | 'events';
+export type NavSection = UserTab | 'admin';
+export type ThemeMode = 'dark' | 'light';
 export type ToastKind = 'success' | 'error' | 'info';
 
 export interface ToastMessage {
@@ -28,6 +30,8 @@ export class AppStateService {
 
   readonly role = signal<WorkspaceRole>('user');
   readonly activeUserTab = signal<UserTab>('rules');
+  readonly theme = signal<ThemeMode>(this.readInitialTheme());
+  readonly mobileNavOpen = signal(false);
 
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
@@ -44,6 +48,10 @@ export class AppStateService {
 
   readonly toasts = signal<ToastMessage[]>([]);
 
+  readonly activeSection = computed<NavSection>(() =>
+    this.role() === 'admin' ? 'admin' : this.activeUserTab(),
+  );
+
   readonly activeRuleCount = computed(() => this.rules().filter((r) => r.isActive).length);
   readonly failedDeliveryCount = computed(
     () => this.adminDeliveries().filter((d) => d.status === 'failed').length,
@@ -51,6 +59,29 @@ export class AppStateService {
   readonly disabledChannelTypes = computed(() =>
     this.channelTypes().filter((ct) => !ct.globallyEnabled),
   );
+
+  navigateTo(section: NavSection): void {
+    if (section === 'admin') {
+      this.role.set('admin');
+    } else {
+      this.role.set('user');
+      this.activeUserTab.set(section);
+    }
+    this.mobileNavOpen.set(false);
+  }
+
+  toggleTheme(): void {
+    const next: ThemeMode = this.theme() === 'dark' ? 'light' : 'dark';
+    this.theme.set(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', next === 'dark');
+    }
+    try {
+      localStorage.setItem('wp-theme', next);
+    } catch {
+      // ignore storage errors in restricted environments
+    }
+  }
 
   async refreshAll(): Promise<void> {
     this.loading.set(true);
@@ -80,7 +111,7 @@ export class AppStateService {
       this.loadError.set(
         err instanceof Error
           ? err.message
-          : 'Could not reach the WorldPulse API (is apps/api running on port 3000?).',
+          : 'Could not reach the WorldPulse API on port 3000.',
       );
     } finally {
       this.loading.set(false);
@@ -97,5 +128,12 @@ export class AppStateService {
 
   dismissToast(id: number): void {
     this.toasts.update((list) => list.filter((t) => t.id !== id));
+  }
+
+  private readInitialTheme(): ThemeMode {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    }
+    return 'dark';
   }
 }

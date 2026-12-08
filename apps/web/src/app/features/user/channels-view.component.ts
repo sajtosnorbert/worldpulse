@@ -28,9 +28,7 @@ import {
 import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
-import { ZardBadgeComponent } from '@/shared/components/badge';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { ZardCardComponent } from '@/shared/components/card';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.component';
@@ -42,8 +40,6 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
     FormsModule,
     NgIcon,
     ZardButtonComponent,
-    ZardBadgeComponent,
-    ZardCardComponent,
     ZardSwitchComponent,
     ZardAlertComponent,
     SchemaChannelFormComponent,
@@ -64,76 +60,126 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
-      <div>
-        <h2 class="text-xl font-semibold tracking-tight text-slate-900">Notification Channels</h2>
-        <p class="text-sm text-slate-500">
-          Channel forms are dynamically rendered from backend adapter schemas — adding future channels (SMS, Teams, PagerDuty) requires zero UI form rewrites.
-        </p>
-      </div>
+      <!-- Header + Quick Provider Add Bar -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold tracking-tight text-foreground">Notification Channels</h2>
+          <p class="text-xs text-muted-foreground">
+            Connect email, Slack workspaces, or webhook endpoints to receive matched alerts.
+          </p>
+        </div>
 
-      <!-- Available Pluggable Channel Adapters -->
-      <div class="grid gap-4 md:grid-cols-3">
-        @for (ct of state.channelTypes(); track ct.type) {
-          <z-card class="p-4 flex h-full flex-col justify-between gap-3">
-            <div class="space-y-2 flex-1">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-800">
-                    <ng-icon [name]="channelIcon(ct.type)" />
-                  </span>
-                  <h3 class="font-semibold text-slate-900">{{ ct.displayName }}</h3>
-                </div>
-                <z-badge [zType]="ct.globallyEnabled ? 'secondary' : 'destructive'">
-                  {{ ct.globallyEnabled ? 'Enabled' : 'Kill-Switched Off' }}
-                </z-badge>
-              </div>
-              <p class="text-xs leading-relaxed text-slate-500">{{ ct.description }}</p>
-              <div class="text-[11px] font-mono text-slate-400">
-                Schema fields: {{ ct.configSchema.length }} · type="{{ ct.type }}"
-              </div>
-            </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          @for (ct of state.channelTypes(); track ct.type) {
             <button
               z-button
               type="button"
               zType="outline"
               zSize="sm"
-              class="w-full"
               (click)="openCreateChannel(ct)"
             >
-              <ng-icon name="lucidePlus" />
-              Add {{ ct.displayName }} Destination
+              <ng-icon [name]="channelIcon(ct.type)" class="size-3.5" />
+              <span>Add {{ ct.displayName }}</span>
             </button>
-          </z-card>
+          }
+        </div>
+      </div>
+
+      <!-- Compact Provider Status Strip -->
+      <div class="grid divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        @for (ct of state.channelTypes(); track ct.type) {
+          <div class="flex items-start justify-between gap-3 p-4">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <ng-icon [name]="channelIcon(ct.type)" class="size-4 text-sky-500" />
+                <span class="text-xs font-semibold text-foreground">{{ ct.displayName }}</span>
+              </div>
+              <p class="text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
+                {{ ct.description }}
+              </p>
+            </div>
+            <span
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium"
+              [class]="
+                ct.globallyEnabled
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+              "
+            >
+              <span
+                class="size-1.5 rounded-full"
+                [class]="ct.globallyEnabled ? 'bg-emerald-500' : 'bg-rose-500'"
+              ></span>
+              {{ ct.globallyEnabled ? 'Ready' : 'Paused' }}
+            </span>
+          </div>
         }
       </div>
 
-      <!-- Configured User Channels -->
-      <div class="space-y-3">
-        <h3 class="text-base font-semibold text-slate-900">
-          Your Configured Destinations ({{ state.channels().length }})
-        </h3>
+      <!-- Configured Destinations Structured List -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Configured Destinations ({{ state.channels().length }})
+          </h3>
+        </div>
 
-        <div class="grid gap-4 lg:grid-cols-2">
+        <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           @for (ch of state.channels(); track ch.id) {
-            <z-card class="p-5 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-3 min-w-0">
-                  <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-                    <ng-icon [name]="channelIcon(ch.channelType)" />
-                  </span>
-                  <div class="min-w-0 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h4 class="font-semibold text-slate-900 truncate">{{ ch.label }}</h4>
-                      <z-badge zType="outline">{{ ch.channelType.toUpperCase() }}</z-badge>
-                      <z-badge zType="secondary">
-                        {{ ch.config['deliveryMode'] === 'live' ? 'Live Mode' : 'Sandbox Preview' }}
-                      </z-badge>
-                    </div>
-                    <p class="text-xs font-mono text-slate-500 truncate">
-                      {{ summarizeDestination(ch) }}
-                    </p>
-                  </div>
+            <div
+              class="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
+              [class.opacity-60]="!ch.isActive"
+            >
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
+                  <ng-icon [name]="channelIcon(ch.channelType)" class="size-4" />
                 </div>
+
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="truncate text-sm font-medium text-foreground">{{ ch.label }}</span>
+                    <span class="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+                      {{ ch.channelType }}
+                    </span>
+                    <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      {{ ch.config['deliveryMode'] === 'live' ? 'Live' : 'Sandbox' }}
+                    </span>
+                    @if (ch.config['simulateFailure'] === true) {
+                      <span class="rounded bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-500">
+                        Simulating Errors
+                      </span>
+                    }
+                  </div>
+                  <p class="truncate font-mono text-xs text-muted-foreground">
+                    {{ summarizeDestination(ch) }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 flex-wrap items-center gap-2 pl-11 sm:pl-0">
+                <button
+                  z-button
+                  type="button"
+                  zType="outline"
+                  zSize="xs"
+                  [zLoading]="testingChannelId() === ch.id"
+                  (click)="sendTest(ch)"
+                >
+                  <ng-icon name="lucideSend" class="size-3" />
+                  Test
+                </button>
+
+                <button
+                  z-button
+                  type="button"
+                  zType="ghost"
+                  zSize="xs"
+                  (click)="openEditChannel(ch)"
+                >
+                  <ng-icon name="lucidePencil" class="size-3" />
+                  Configure
+                </button>
+
                 <z-switch
                   [zId]="'ch-active-' + ch.id"
                   [zChecked]="ch.isActive"
@@ -141,112 +187,65 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
                 >
                   <span class="sr-only">Toggle {{ ch.label }}</span>
                 </z-switch>
-              </div>
 
-              @if (ch.config['simulateFailure'] === true) {
-                <z-alert
-                  zType="destructive"
-                  zTitle="Failure Simulation Enabled"
-                  zDescription="Deliveries to this channel will intentionally fail so you can test Admin Retry recovery."
-                />
-              }
-
-              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                <button
-                  z-button
-                  type="button"
-                  zType="secondary"
-                  zSize="sm"
-                  [zLoading]="testingChannelId() === ch.id"
-                  (click)="sendTest(ch)"
-                >
-                  <ng-icon name="lucideSend" />
-                  Send Test Alert
-                </button>
-
-                <div class="flex items-center gap-1.5">
+                @if (confirmDeleteId() === ch.id) {
                   <button
                     z-button
                     type="button"
-                    zType="outline"
-                    zSize="sm"
-                    (click)="openEditChannel(ch)"
+                    zType="ghost"
+                    zSize="xs"
+                    (click)="confirmDeleteId.set(null)"
                   >
-                    <ng-icon name="lucidePencil" />
-                    Configure
+                    Cancel
                   </button>
-                  @if (confirmDeleteId() === ch.id) {
-                    <button
-                      z-button
-                      type="button"
-                      zType="ghost"
-                      zSize="sm"
-                      (click)="confirmDeleteId.set(null)"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      z-button
-                      type="button"
-                      zType="destructive"
-                      zSize="sm"
-                      (click)="deleteChannel(ch)"
-                    >
-                      Confirm Delete
-                    </button>
-                  } @else {
-                    <button
-                      z-button
-                      type="button"
-                      zType="destructive"
-                      zSize="sm"
-                      (click)="confirmDeleteId.set(ch.id)"
-                    >
-                      <ng-icon name="lucideTrash2" />
-                      Delete
-                    </button>
-                  }
-                </div>
+                  <button
+                    z-button
+                    type="button"
+                    zType="destructive"
+                    zSize="xs"
+                    (click)="deleteChannel(ch)"
+                  >
+                    Confirm
+                  </button>
+                } @else {
+                  <button
+                    z-button
+                    type="button"
+                    zType="ghost"
+                    zSize="icon-sm"
+                    [attr.aria-label]="'Delete ' + ch.label"
+                    (click)="confirmDeleteId.set(ch.id)"
+                    class="text-muted-foreground hover:text-rose-500"
+                  >
+                    <ng-icon name="lucideTrash2" class="size-3.5" />
+                  </button>
+                }
               </div>
-            </z-card>
+            </div>
           }
         </div>
       </div>
-
-      <!-- Inline Test Result Preview -->
-      @if (lastTestResult(); as testRes) {
-        <z-card class="p-5 space-y-3 border-indigo-200 bg-indigo-50/30">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-semibold text-slate-900">
-                Test Notification Output — {{ testRes.channelLabel }}
-              </h3>
-              <p class="text-xs text-slate-500">
-                Status:
-                <span [class]="testRes.result.success ? 'font-semibold text-emerald-700' : 'font-semibold text-red-700'">
-                  {{ testRes.result.success ? 'Delivered (' + testRes.result.mode + ')' : 'Failed: ' + testRes.result.error }}
-                </span>
-              </p>
-            </div>
-            <button z-button type="button" zType="ghost" zSize="sm" (click)="lastTestResult.set(null)">
-              Dismiss
-            </button>
-          </div>
-          <app-notification-preview [rendered]="testRes.result.rendered" />
-        </z-card>
-      }
     </div>
 
-    <!-- Native Modal <dialog>: Schema-Driven Channel Configurator -->
-    <dialog #channelDialog aria-labelledby="channel-modal-title">
-      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-        <div>
-          <h1 id="channel-modal-title" class="text-lg font-semibold text-slate-900">
-            {{ editingChannelId() ? 'Edit' : 'Add' }} {{ activeDescriptor()?.displayName }} Channel
-          </h1>
-          <p class="text-xs text-slate-500">
-            Form controls generated dynamically from the backend adapter's JSON configSchema.
-          </p>
+    <!-- Slide-Over Drawer: Schema-Driven Channel Configurator -->
+    <dialog
+      #channelDialog
+      class="drawer-right drawer-sm"
+      aria-labelledby="channel-modal-title"
+    >
+      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <div class="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-sky-500">
+            <ng-icon [name]="channelIcon(activeChannelType())" class="size-4" />
+          </div>
+          <div>
+            <h1 id="channel-modal-title" class="text-base font-semibold text-foreground">
+              {{ editingChannelId() ? 'Configure' : 'Add' }} {{ activeDescriptor()?.displayName }}
+            </h1>
+            <p class="text-xs text-muted-foreground">
+              {{ activeDescriptor()?.description }}
+            </p>
+          </div>
         </div>
         <button
           z-button
@@ -260,27 +259,32 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
         </button>
       </div>
 
-      <form class="space-y-5 p-6 max-h-[75dvh] overflow-y-auto" (ngSubmit)="saveChannel()">
+      <form
+        id="channel-config-form"
+        class="flex-1 space-y-5 overflow-y-auto px-6 py-5"
+        (ngSubmit)="saveChannel()"
+      >
         @if (generalError()) {
           <z-alert zType="destructive" zTitle="Validation Error" [zDescription]="generalError()!" />
         }
 
         <div class="space-y-1.5">
-          <label for="channel-label" class="block text-sm font-medium text-slate-800">
-            Destination Label <span class="text-red-600" aria-hidden="true">*</span>
+          <label for="channel-label" class="block text-xs font-medium text-foreground">
+            Destination Name <span class="text-rose-500" aria-hidden="true">*</span>
           </label>
           <input
             id="channel-label"
+            name="channelLabel"
             type="text"
             required
             autofocus
-            placeholder="e.g. #incident-response or Personal Email"
+            placeholder="e.g. #incident-response or Primary Work Email"
             [value]="channelLabel()"
             (input)="channelLabel.set($any($event.target).value)"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+            class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
           />
           @if (fieldErrors()['label']) {
-            <p role="alert" class="text-xs font-medium text-red-600">{{ fieldErrors()['label'] }}</p>
+            <p role="alert" class="text-xs font-medium text-rose-500">{{ fieldErrors()['label'] }}</p>
           }
         </div>
 
@@ -292,14 +296,77 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
             (valueChange)="channelConfig.set($event)"
           />
         }
-
-        <div class="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
-          <button z-button type="button" zType="outline" (click)="closeModal()">Cancel</button>
-          <button z-button type="submit" [zLoading]="saving()">
-            {{ editingChannelId() ? 'Save Channel' : 'Create Channel' }}
-          </button>
-        </div>
       </form>
+
+      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-card px-6 py-3.5">
+        <button z-button type="button" zType="outline" zSize="sm" (click)="closeModal()">
+          Cancel
+        </button>
+        <button
+          z-button
+          type="submit"
+          form="channel-config-form"
+          zSize="sm"
+          [zLoading]="saving()"
+        >
+          {{ editingChannelId() ? 'Save Changes' : 'Add Destination' }}
+        </button>
+      </div>
+    </dialog>
+
+    <!-- Slide-Over Drawer: Test Delivery Preview -->
+    <dialog
+      #testPreviewDialog
+      class="drawer-right drawer-sm"
+      aria-labelledby="test-preview-title"
+    >
+      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+        <div>
+          <h1 id="test-preview-title" class="text-base font-semibold text-foreground">
+            Test Delivery Output
+          </h1>
+          @if (lastTestResult(); as testRes) {
+            <p class="text-xs text-muted-foreground">
+              {{ testRes.channelLabel }} ·
+              <span
+                class="font-medium"
+                [class]="testRes.result.success ? 'text-emerald-500' : 'text-rose-500'"
+              >
+                {{ testRes.result.success ? 'Delivered (' + testRes.result.mode + ')' : 'Failed' }}
+              </span>
+            </p>
+          }
+        </div>
+        <button
+          z-button
+          type="button"
+          zType="ghost"
+          zSize="icon-sm"
+          aria-label="Close test preview"
+          (click)="closeTestPreview()"
+        >
+          <ng-icon name="lucideX" />
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-6">
+        @if (lastTestResult(); as testRes) {
+          @if (!testRes.result.success && testRes.result.error) {
+            <z-alert
+              zType="destructive"
+              zTitle="Delivery Error"
+              [zDescription]="testRes.result.error"
+            />
+          }
+          <app-notification-preview [rendered]="testRes.result.rendered" />
+        }
+      </div>
+
+      <div class="flex shrink-0 justify-end border-t border-border bg-card px-6 py-3.5">
+        <button z-button type="button" zType="outline" zSize="sm" (click)="closeTestPreview()">
+          Done
+        </button>
+      </div>
     </dialog>
   `,
 })
@@ -307,6 +374,7 @@ export class ChannelsViewComponent {
   protected readonly state = inject(AppStateService);
   private readonly api = inject(AlertApiService);
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('channelDialog');
+  private readonly testPreviewRef = viewChild<ElementRef<HTMLDialogElement>>('testPreviewDialog');
 
   protected readonly editingChannelId = signal<string | null>(null);
   protected readonly confirmDeleteId = signal<string | null>(null);
@@ -375,6 +443,10 @@ export class ChannelsViewComponent {
     this.dialogRef()?.nativeElement.close();
   }
 
+  protected closeTestPreview(): void {
+    this.testPreviewRef()?.nativeElement.close();
+  }
+
   protected async saveChannel(): Promise<void> {
     this.saving.set(true);
     this.fieldErrors.set({});
@@ -389,7 +461,7 @@ export class ChannelsViewComponent {
             config: this.channelConfig(),
           }),
         );
-        this.state.notify('success', `Updated channel "${this.channelLabel()}".`);
+        this.state.notify('success', `Updated "${this.channelLabel()}".`);
       } else {
         await firstValueFrom(
           this.api.createChannel({
@@ -398,7 +470,7 @@ export class ChannelsViewComponent {
             config: this.channelConfig(),
           }),
         );
-        this.state.notify('success', `Added channel "${this.channelLabel()}".`);
+        this.state.notify('success', `Added "${this.channelLabel()}".`);
       }
       await this.state.refreshAll();
       this.closeModal();
@@ -418,7 +490,7 @@ export class ChannelsViewComponent {
     try {
       await firstValueFrom(this.api.updateChannel(ch.id, { isActive }));
       await this.state.refreshAll();
-      this.state.notify('info', `Channel "${ch.label}" ${isActive ? 'enabled' : 'paused'}.`);
+      this.state.notify('info', `"${ch.label}" ${isActive ? 'enabled' : 'paused'}.`);
     } catch {
       this.state.notify('error', 'Failed to update channel state.');
     }
@@ -429,7 +501,7 @@ export class ChannelsViewComponent {
       await firstValueFrom(this.api.deleteChannel(ch.id));
       this.confirmDeleteId.set(null);
       await this.state.refreshAll();
-      this.state.notify('info', `Deleted channel "${ch.label}".`);
+      this.state.notify('info', `Deleted "${ch.label}".`);
     } catch {
       this.state.notify('error', 'Failed to delete channel.');
     }
@@ -440,10 +512,11 @@ export class ChannelsViewComponent {
     try {
       const result = await firstValueFrom(this.api.testChannel(ch.id));
       this.lastTestResult.set({ channelLabel: ch.label, result });
+      this.testPreviewRef()?.nativeElement.showModal();
       this.state.notify(
         result.success ? 'success' : 'error',
         result.success
-          ? `Test notification rendered for "${ch.label}".`
+          ? `Test alert dispatched to "${ch.label}".`
           : `Test failed: ${result.error}`,
       );
     } catch {

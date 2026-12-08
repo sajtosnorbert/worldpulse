@@ -11,12 +11,14 @@ describe('AppComponent', () => {
     }).compileComponents();
   });
 
-  it('renders the WorldPulse shell and User/Admin switcher', () => {
+  it('renders the WorldPulse left sidebar workspace and navigation sections', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('WorldPulse');
-    expect(compiled.textContent).toContain('User View');
-    expect(compiled.textContent).toContain('Admin View');
+    expect(compiled.textContent).toContain('Alert Rules');
+    expect(compiled.textContent).toContain('Notification Inbox');
+    expect(compiled.textContent).toContain('Channels');
+    expect(compiled.textContent).toContain('Admin Console');
   });
 });

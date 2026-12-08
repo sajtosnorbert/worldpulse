@@ -13,12 +13,10 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideActivity,
   lucideEye,
-  lucideFlame,
   lucideGlobe,
   lucidePower,
   lucideRefreshCw,
   lucideRotateCcw,
-  lucideShieldAlert,
   lucideX,
   lucideZap,
 } from '@ng-icons/lucide';
@@ -32,9 +30,7 @@ import {
 } from '@/core/models/alert.models';
 import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
-import { ZardBadgeComponent } from '@/shared/components/badge';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { ZardCardComponent } from '@/shared/components/card';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
@@ -47,8 +43,6 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
     FormsModule,
     NgIcon,
     ZardButtonComponent,
-    ZardBadgeComponent,
-    ZardCardComponent,
     ZardSwitchComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
@@ -57,12 +51,10 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
     provideIcons({
       lucideActivity,
       lucideEye,
-      lucideFlame,
       lucideGlobe,
       lucidePower,
       lucideRefreshCw,
       lucideRotateCcw,
-      lucideShieldAlert,
       lucideX,
       lucideZap,
     }),
@@ -70,128 +62,155 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Header -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-xl font-semibold tracking-tight text-slate-900">
-              Admin Operations & Governance
-            </h2>
-            <z-badge zType="outline">x-demo-role: admin</z-badge>
-          </div>
-          <p class="text-sm text-slate-500">
-            Monitor pipeline health, poll live USGS data, inject test incidents, toggle global channel kill switches, and recover failed deliveries.
+          <h2 class="text-lg font-semibold tracking-tight text-foreground">Operations Console</h2>
+          <p class="text-xs text-muted-foreground">
+            Monitor delivery health, poll live seismic feeds, simulate incidents, and manage provider kill switches.
           </p>
         </div>
 
-        <button z-button type="button" zType="outline" (click)="state.refreshAll()">
-          <ng-icon name="lucideRefreshCw" />
-          Refresh Telemetry
+        <button z-button type="button" zType="outline" zSize="sm" (click)="state.refreshAll()">
+          <ng-icon name="lucideRefreshCw" class="size-3.5" />
+          Refresh
         </button>
       </div>
 
-      <!-- KPI Strip -->
+      <!-- Unified Hairline Telemetry Bar (replaces 4 generic KPI boxes) -->
       @if (state.adminOverview(); as overview) {
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <z-card class="p-4 space-y-1">
-            <div class="text-xs font-medium text-slate-500">Active Alert Rules</div>
-            <div class="text-2xl font-bold text-slate-900">
-              {{ overview.kpis.activeRules }}
-              <span class="text-sm font-normal text-slate-400">/ {{ overview.kpis.totalRules }}</span>
+        <div class="grid divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 sm:divide-y-0 lg:divide-x">
+          <div class="p-4 space-y-1">
+            <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Active Rules
             </div>
-            <div class="text-xs text-slate-500">{{ overview.kpis.activeChannels }} active user destinations</div>
-          </z-card>
+            <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+              <span class="text-2xl font-semibold text-foreground">{{ overview.kpis.activeRules }}</span>
+              <span class="text-xs text-muted-foreground">/ {{ overview.kpis.totalRules }} total</span>
+            </div>
+            <div class="text-[11px] text-muted-foreground">
+              {{ overview.kpis.activeChannels }} active destinations
+            </div>
+          </div>
 
-          <z-card class="p-4 space-y-1">
-            <div class="text-xs font-medium text-slate-500">Ingested World Events</div>
-            <div class="text-2xl font-bold text-slate-900">{{ overview.kpis.totalEvents }}</div>
-            <div class="text-xs text-slate-500">Deduplicated by (source, externalId)</div>
-          </z-card>
+          <div class="p-4 space-y-1 sm:border-l sm:border-border lg:border-l-0">
+            <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Events Ingested
+            </div>
+            <div class="font-mono text-2xl font-semibold tabular-nums text-foreground">
+              {{ overview.kpis.totalEvents }}
+            </div>
+            <div class="text-[11px] text-muted-foreground">
+              Deduplicated by source ID
+            </div>
+          </div>
 
-          <z-card class="p-4 space-y-1">
-            <div class="text-xs font-medium text-slate-500">Delivery Success Rate</div>
-            <div class="text-2xl font-bold text-emerald-700">{{ overview.kpis.successRate }}%</div>
-            <div class="text-xs text-slate-500">{{ overview.kpis.deliveriesSent }} sent successfully</div>
-          </z-card>
+          <div class="p-4 space-y-1 sm:border-t sm:border-border lg:border-t-0">
+            <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Success Rate
+            </div>
+            <div class="font-mono text-2xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {{ overview.kpis.successRate }}%
+            </div>
+            <div class="text-[11px] text-muted-foreground">
+              {{ overview.kpis.deliveriesSent }} delivered
+            </div>
+          </div>
 
-          <z-card class="p-4 space-y-1">
-            <div class="text-xs font-medium text-slate-500">Failed / Suppressed</div>
-            <div class="flex items-baseline gap-2">
+          <div class="p-4 space-y-1 sm:border-l sm:border-t sm:border-border lg:border-l-0 lg:border-t-0">
+            <div class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Failed / Suppressed
+            </div>
+            <div class="flex items-baseline gap-2 font-mono tabular-nums">
               <span
-                class="text-2xl font-bold"
-                [class]="overview.kpis.deliveriesFailed > 0 ? 'text-red-600' : 'text-slate-900'"
+                class="text-2xl font-semibold"
+                [class]="overview.kpis.deliveriesFailed > 0 ? 'text-rose-500' : 'text-foreground'"
               >
                 {{ overview.kpis.deliveriesFailed }}
               </span>
-              <span class="text-sm text-slate-400">failed · {{ overview.kpis.deliveriesSuppressed }} suppressed</span>
+              <span class="text-xs text-muted-foreground">
+                failed · {{ overview.kpis.deliveriesSuppressed }} suppressed
+              </span>
             </div>
-            <div class="text-xs text-slate-500">Cooldown & kill-switch guards audited</div>
-          </z-card>
+            <div class="text-[11px] text-muted-foreground">
+              Cooldown & kill-switch audited
+            </div>
+          </div>
         </div>
       }
 
-      <!-- Operations Row: Sources & Simulator (left) + Kill Switches (right) -->
+      <!-- Operations Command Grid -->
       <div class="grid gap-6 lg:grid-cols-12">
-        <!-- Event Sources & Simulator -->
-        <z-card class="p-5 space-y-5 lg:col-span-7">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <!-- Left: Live Feed & Incident Simulator -->
+        <section class="overflow-hidden rounded-lg border border-border bg-card lg:col-span-7">
+          <!-- Live USGS Feed Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div class="space-y-0.5">
               <div class="flex items-center gap-2">
-                <ng-icon name="lucideGlobe" class="text-slate-700" />
-                <h3 class="font-semibold text-slate-900">Live Ingestion: USGS Earthquake Feed</h3>
+                <ng-icon name="lucideGlobe" class="size-4 text-sky-500" />
+                <h3 class="text-sm font-semibold text-foreground">USGS Seismic Feed</h3>
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                  <span class="size-1.5 rounded-full bg-emerald-500"></span>
+                  Live GeoJSON
+                </span>
               </div>
-              <p class="text-xs text-slate-500">
-                Real-time M4.5+ global seismic GeoJSON feed (keyless). Repeated polls safely deduplicate.
+              <p class="text-xs text-muted-foreground">
+                Polls global M4.5+ earthquakes and runs deduplicated matching.
               </p>
             </div>
             <button
               z-button
               type="button"
+              zSize="sm"
               [zLoading]="pollingUsgs()"
               (click)="pollUsgsNow()"
             >
-              <ng-icon name="lucideActivity" />
-              Poll Live USGS Now
+              <ng-icon name="lucideActivity" class="size-3.5" />
+              Poll Feed Now
             </button>
           </div>
 
           @if (recentRuns().length > 0) {
-            <div class="space-y-1.5">
-              <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Recent Ingestion Runs
+            <div class="border-b border-border bg-surface-subtle/60 px-5 py-3 space-y-1.5">
+              <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Recent Polls
               </div>
-              <div class="space-y-1.5 max-h-28 overflow-y-auto">
+              <div class="space-y-1 max-h-24 overflow-y-auto">
                 @for (run of recentRuns(); track run.id) {
-                  <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs border border-slate-200">
-                    <div class="flex items-center gap-2">
-                      <z-badge [zType]="run.status === 'success' ? 'secondary' : 'destructive'">
-                        {{ run.status.toUpperCase() }}
-                      </z-badge>
-                      <span class="font-medium text-slate-800">
-                        Fetched {{ run.fetchedCount }} · Inserted {{ run.insertedCount }} new · {{ run.matchedDeliveries }} deliveries
+                  <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span
+                        class="size-1.5 shrink-0 rounded-full"
+                        [class]="run.status === 'success' ? 'bg-emerald-500' : 'bg-rose-500'"
+                      ></span>
+                      <span class="truncate text-foreground">
+                        fetched {{ run.fetchedCount }} · +{{ run.insertedCount }} new · {{ run.matchedDeliveries }} alerts
                       </span>
                     </div>
-                    <span class="text-slate-400">{{ run.finishedAt | date: 'shortTime' }}</span>
+                    <span class="shrink-0 tabular-nums text-muted-foreground">
+                      {{ run.finishedAt | date: 'HH:mm:ss' }}
+                    </span>
                   </div>
                 }
               </div>
             </div>
           }
 
-          <!-- Deterministic Event Simulator -->
-          <div class="space-y-3 border-t border-slate-100 pt-4">
+          <!-- Incident Simulator -->
+          <div class="p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <ng-icon name="lucideZap" class="text-amber-600" />
-                <h3 class="font-semibold text-slate-900">Deterministic Event Simulator</h3>
+                <ng-icon name="lucideZap" class="size-4 text-amber-500" />
+                <h3 class="text-sm font-semibold text-foreground">Incident Simulator</h3>
               </div>
               <button
                 z-button
                 type="button"
                 zType="ghost"
-                zSize="sm"
+                zSize="xs"
                 (click)="showCustomSim.set(!showCustomSim())"
               >
-                {{ showCustomSim() ? 'Hide Custom Form' : '+ Custom Event' }}
+                {{ showCustomSim() ? 'Close Custom' : '+ Custom Event' }}
               </button>
             </div>
 
@@ -201,15 +220,15 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                   type="button"
                   [disabled]="simulatingId() !== null"
                   (click)="injectPreset(preset)"
-                  class="flex flex-col items-start gap-1 rounded-lg border border-slate-200 bg-white p-3 text-left transition hover:border-slate-900 hover:bg-slate-50 disabled:opacity-50"
+                  class="group flex flex-col items-start gap-1.5 rounded-md border border-border bg-surface-subtle/60 p-3 text-left transition hover:border-sky-500/40 hover:bg-surface-subtle disabled:opacity-50"
                 >
                   <div class="flex w-full items-center justify-between gap-2">
                     <app-severity-badge [severity]="preset.severity" />
-                    <span class="text-[11px] font-medium text-indigo-700">
-                      {{ simulatingId() === preset.id ? 'Injecting...' : 'Trigger →' }}
+                    <span class="font-mono text-[10px] text-muted-foreground group-hover:text-sky-500 transition-colors">
+                      {{ simulatingId() === preset.id ? 'Running...' : 'Trigger ↗' }}
                     </span>
                   </div>
-                  <span class="text-xs font-semibold text-slate-900 leading-snug">
+                  <span class="text-xs font-medium text-foreground leading-snug">
                     {{ preset.label }}
                   </span>
                 </button>
@@ -218,17 +237,18 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 
             @if (showCustomSim()) {
               <form
-                class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                class="space-y-3 rounded-md border border-border bg-surface-subtle p-4"
                 (ngSubmit)="injectCustomEvent()"
               >
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div class="space-y-1">
-                    <label for="sim-cat" class="text-xs font-medium text-slate-700">Category</label>
+                    <label for="sim-cat" class="text-[11px] font-medium text-foreground">Category</label>
                     <select
                       id="sim-cat"
+                      name="simCategory"
                       [value]="customEvent().category"
                       (change)="patchCustom({ category: $any($event.target).value })"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
                     >
                       <option value="breaking_news">Breaking News</option>
                       <option value="market_movement">Market Movement</option>
@@ -236,12 +256,13 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                     </select>
                   </div>
                   <div class="space-y-1">
-                    <label for="sim-sev" class="text-xs font-medium text-slate-700">Severity</label>
+                    <label for="sim-sev" class="text-[11px] font-medium text-foreground">Severity</label>
                     <select
                       id="sim-sev"
+                      name="simSeverity"
                       [value]="customEvent().severity"
                       (change)="patchCustom({ severity: $any($event.target).value })"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
                     >
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -251,73 +272,78 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                   </div>
                 </div>
                 <div class="space-y-1">
-                  <label for="sim-title" class="text-xs font-medium text-slate-700">Title *</label>
+                  <label for="sim-title" class="text-[11px] font-medium text-foreground">Title *</label>
                   <input
                     id="sim-title"
+                    name="simTitle"
                     type="text"
                     required
                     placeholder="e.g. Emergency outage hits transatlantic fiber hub"
                     [value]="customEvent().title"
                     (input)="patchCustom({ title: $any($event.target).value })"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
                   />
                 </div>
                 <div class="space-y-1">
-                  <label for="sim-summary" class="text-xs font-medium text-slate-700">Summary *</label>
+                  <label for="sim-summary" class="text-[11px] font-medium text-foreground">Summary *</label>
                   <textarea
                     id="sim-summary"
+                    name="simSummary"
                     rows="2"
                     required
-                    placeholder="Short description of the incident..."
+                    placeholder="Short incident summary..."
                     [value]="customEvent().summary"
                     (input)="patchCustom({ summary: $any($event.target).value })"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
                   ></textarea>
                 </div>
                 <div class="flex justify-end">
-                  <button z-button type="submit" zSize="sm" [zLoading]="simulatingId() === 'custom'">
-                    Inject Custom Event
+                  <button z-button type="submit" zSize="xs" [zLoading]="simulatingId() === 'custom'">
+                    Inject Event
                   </button>
                 </div>
               </form>
             }
           </div>
-        </z-card>
+        </section>
 
-        <!-- Global Channel Kill Switches -->
-        <z-card class="p-5 space-y-4 lg:col-span-5">
-          <div class="flex items-start gap-2 border-b border-slate-100 pb-3">
-            <ng-icon name="lucidePower" class="mt-0.5 text-slate-700 shrink-0" />
+        <!-- Right: Global Channel Kill Switches -->
+        <section class="overflow-hidden rounded-lg border border-border bg-card lg:col-span-5 flex flex-col">
+          <div class="flex items-start gap-2.5 border-b border-border px-5 py-4">
+            <ng-icon name="lucidePower" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div>
-              <h3 class="font-semibold text-slate-900">Global Channel Kill Switches</h3>
-              <p class="text-xs text-slate-500">
-                Halt outbound traffic for a failing provider without deleting user alert rules.
+              <h3 class="text-sm font-semibold text-foreground">Channel Kill Switches</h3>
+              <p class="text-xs text-muted-foreground">
+                Suspend outbound traffic per provider during downstream outages.
               </p>
             </div>
           </div>
 
-          <div class="space-y-3">
+          <div class="divide-y divide-border flex-1">
             @for (ct of state.channelTypes(); track ct.type) {
               <div
-                class="flex items-center justify-between gap-3 rounded-xl border p-3.5 transition"
-                [class]="
-                  ct.globallyEnabled
-                    ? 'border-slate-200 bg-white'
-                    : 'border-red-200 bg-red-50/70'
-                "
+                class="flex items-center justify-between gap-3 px-5 py-4 transition-colors"
+                [class]="ct.globallyEnabled ? '' : 'bg-rose-500/5'"
               >
-                <div class="space-y-0.5">
+                <div class="space-y-1 min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="text-sm font-semibold text-slate-900">{{ ct.displayName }}</span>
-                    <z-badge [zType]="ct.globallyEnabled ? 'secondary' : 'destructive'">
-                      {{ ct.globallyEnabled ? 'ACTIVE' : 'DISABLED' }}
-                    </z-badge>
+                    <span
+                      class="size-2 rounded-full"
+                      [class]="ct.globallyEnabled ? 'bg-emerald-500' : 'bg-rose-500'"
+                    ></span>
+                    <span class="text-sm font-medium text-foreground">{{ ct.displayName }}</span>
+                    <span
+                      class="font-mono text-[10px] font-semibold uppercase"
+                      [class]="ct.globallyEnabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'"
+                    >
+                      {{ ct.globallyEnabled ? 'Active' : 'Halted' }}
+                    </span>
                   </div>
-                  <p class="text-xs text-slate-500">
+                  <p class="text-[11px] text-muted-foreground">
                     {{
                       ct.globallyEnabled
                         ? 'Dispatching matched alerts normally.'
-                        : 'All matched alerts are suppressed (channel_disabled_globally).'
+                        : 'Traffic halted — alerts recorded as suppressed.'
                     }}
                   </p>
                 </div>
@@ -332,18 +358,21 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
               </div>
             }
           </div>
-        </z-card>
+        </section>
       </div>
 
-      <!-- Delivery Audit Log (Responsive Semantic Table per Modern Web Guidance) -->
-      <z-card class="p-5 space-y-4">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Dense Operational Delivery Audit Log -->
+      <section class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 id="audit-table-caption" class="font-semibold text-slate-900">
-              Global Delivery Audit Log ({{ filteredDeliveries().length }})
+            <h3 id="audit-table-caption" class="text-sm font-semibold text-foreground">
+              Delivery Audit Log
+              <span class="ml-1.5 font-mono text-xs font-normal tabular-nums text-muted-foreground">
+                ({{ filteredDeliveries().length }})
+              </span>
             </h3>
-            <p class="text-xs text-slate-500">
-              Every delivery attempt, cooldown suppression, kill-switch block, and failure recovery is logged.
+            <p class="text-xs text-muted-foreground">
+              Full trace of dispatches, cooldown suppressions, kill-switch blocks, and retries.
             </p>
           </div>
 
@@ -354,7 +383,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
               aria-label="Filter deliveries by status"
               [value]="statusFilter()"
               (change)="statusFilter.set($any($event.target).value)"
-              class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+              class="rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
             >
               <option value="all">All Statuses</option>
               <option value="sent">Sent</option>
@@ -368,7 +397,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
               aria-label="Filter deliveries by channel"
               [value]="channelFilter()"
               (change)="channelFilter.set($any($event.target).value)"
-              class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+              class="rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
             >
               <option value="all">All Channels</option>
               @for (ct of state.channelTypes(); track ct.type) {
@@ -382,58 +411,61 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
           tabindex="0"
           role="region"
           aria-labelledby="audit-table-caption"
-          class="table-wrapper rounded-lg border border-slate-200"
+          class="table-wrapper"
         >
           <table class="text-left text-xs">
-            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <thead class="bg-surface-subtle text-[11px] uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold border-b border-slate-200">Time</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold border-b border-slate-200">Event & Rule</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold border-b border-slate-200">Channel</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold border-b border-slate-200">Status & Diagnostics</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold border-b border-slate-200">Attempts</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold border-b border-slate-200 text-right">Actions</th>
+                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Time</th>
+                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Event & Rule</th>
+                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Channel</th>
+                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Status</th>
+                <th scope="col" class="border-b border-border px-4 py-2.5 font-medium">Tries</th>
+                <th scope="col" class="border-b border-border px-4 py-2.5 text-right font-medium">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 bg-white">
+            <tbody class="divide-y divide-border bg-card">
               @for (row of filteredDeliveries(); track row.id) {
-                <tr class="hover:bg-slate-50/70">
-                  <td data-label="Time" class="px-3 py-2.5 whitespace-nowrap text-slate-500">
-                    {{ row.createdAt | date: 'short' }}
+                <tr class="transition-colors hover:bg-surface-subtle/60">
+                  <td data-label="Time" class="whitespace-nowrap px-4 py-3 font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {{ row.createdAt | date: 'MMM d, HH:mm' }}
                   </td>
-                  <td data-label="Event" class="px-3 py-2.5 max-w-xs">
-                    <div class="font-semibold text-slate-900 truncate">{{ row.eventTitle ?? row.eventId }}</div>
-                    <div class="text-[11px] text-slate-500 truncate">Rule: {{ row.ruleName ?? row.ruleId }}</div>
+                  <td data-label="Event" class="max-w-xs px-4 py-3">
+                    <div class="truncate font-medium text-foreground">{{ row.eventTitle ?? row.eventId }}</div>
+                    <div class="truncate text-[11px] text-muted-foreground">{{ row.ruleName ?? row.ruleId }}</div>
                   </td>
-                  <td data-label="Channel" class="px-3 py-2.5 whitespace-nowrap">
-                    <z-badge zType="outline">{{ row.channelType.toUpperCase() }}</z-badge>
-                    <div class="text-[11px] text-slate-500 mt-0.5">{{ row.channelLabel }}</div>
+                  <td data-label="Channel" class="whitespace-nowrap px-4 py-3">
+                    <span class="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] uppercase text-foreground">
+                      {{ row.channelType }}
+                    </span>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground">{{ row.channelLabel }}</div>
                   </td>
-                  <td data-label="Status" class="px-3 py-2.5 max-w-xs">
-                    <z-badge [zType]="statusBadgeType(row.status)">
-                      {{ row.status.toUpperCase() }}
-                    </z-badge>
+                  <td data-label="Status" class="max-w-xs px-4 py-3">
+                    <div class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase" [class]="statusTextClass(row.status)">
+                      <span class="size-1.5 rounded-full" [class]="statusDotClass(row.status)"></span>
+                      {{ row.status }}
+                    </div>
                     @if (row.lastError) {
-                      <div class="text-[11px] text-red-600 mt-1 break-words">{{ row.lastError }}</div>
+                      <div class="mt-1 break-words font-mono text-[10px] text-rose-500">{{ row.lastError }}</div>
                     }
                     @if (row.suppressionReason) {
-                      <div class="text-[11px] text-amber-700 mt-1">{{ row.suppressionReason }}</div>
+                      <div class="mt-1 font-mono text-[10px] text-amber-500">{{ row.suppressionReason }}</div>
                     }
                   </td>
-                  <td data-label="Attempts" class="px-3 py-2.5 font-mono text-slate-700">
+                  <td data-label="Tries" class="px-4 py-3 font-mono tabular-nums text-muted-foreground">
                     {{ row.attemptCount }}
                   </td>
-                  <td data-label="Actions" class="px-3 py-2.5 whitespace-nowrap text-right">
+                  <td data-label="Actions" class="whitespace-nowrap px-4 py-3 text-right">
                     <div class="inline-flex items-center gap-1.5">
                       <button
                         z-button
                         type="button"
-                        zType="outline"
+                        zType="ghost"
                         zSize="xs"
                         (click)="openPayloadPreview(row)"
                       >
-                        <ng-icon name="lucideEye" />
-                        Preview
+                        <ng-icon name="lucideEye" class="size-3" />
+                        Inspect
                       </button>
                       @if (row.status !== 'sent') {
                         <button
@@ -444,7 +476,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                           [zLoading]="retryingId() === row.id"
                           (click)="retryDelivery(row)"
                         >
-                          <ng-icon name="lucideRotateCcw" />
+                          <ng-icon name="lucideRotateCcw" class="size-3" />
                           Retry
                         </button>
                       }
@@ -455,28 +487,44 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
             </tbody>
           </table>
         </div>
-      </z-card>
+      </section>
     </div>
 
-    <!-- Native <dialog> for inspecting a delivery payload -->
-    <dialog #previewDialog aria-labelledby="admin-preview-title">
-      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-        <h1 id="admin-preview-title" class="text-base font-semibold text-slate-900">
-          Delivery Payload Inspector
-        </h1>
+    <!-- Slide-Over Drawer: Delivery Payload Inspector -->
+    <dialog
+      #previewDialog
+      class="drawer-right drawer-sm"
+      aria-labelledby="admin-preview-title"
+    >
+      <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+        <div>
+          <h1 id="admin-preview-title" class="text-base font-semibold text-foreground">
+            Delivery Payload
+          </h1>
+          @if (inspectedDelivery(); as item) {
+            <p class="font-mono text-[11px] text-muted-foreground">
+              {{ item.channelType }} · {{ item.status }} · attempt #{{ item.attemptCount }}
+            </p>
+          }
+        </div>
         <button
           z-button
           type="button"
           zType="ghost"
           zSize="icon-sm"
-          aria-label="Close preview"
+          aria-label="Close payload inspector"
           (click)="closePreview()"
         >
           <ng-icon name="lucideX" />
         </button>
       </div>
-      <div class="p-6 max-h-[75dvh] overflow-y-auto">
+      <div class="flex-1 overflow-y-auto p-6">
         <app-notification-preview [rendered]="inspectedDelivery()?.renderedPayload ?? null" />
+      </div>
+      <div class="flex shrink-0 justify-end border-t border-border bg-card px-6 py-3.5">
+        <button z-button type="button" zType="outline" zSize="sm" (click)="closePreview()">
+          Close
+        </button>
       </div>
     </dialog>
   `,
@@ -521,10 +569,16 @@ export class AdminViewComponent {
     });
   });
 
-  protected statusBadgeType(status: DeliveryRecord['status']) {
-    if (status === 'failed') return 'destructive' as const;
-    if (status === 'suppressed') return 'outline' as const;
-    return 'secondary' as const;
+  protected statusDotClass(status: DeliveryRecord['status']): string {
+    if (status === 'failed') return 'bg-rose-500';
+    if (status === 'suppressed') return 'bg-amber-500';
+    return 'bg-emerald-500';
+  }
+
+  protected statusTextClass(status: DeliveryRecord['status']): string {
+    if (status === 'failed') return 'text-rose-500';
+    if (status === 'suppressed') return 'text-amber-500';
+    return 'text-emerald-600 dark:text-emerald-400';
   }
 
   protected patchCustom(partial: Partial<{
@@ -543,10 +597,10 @@ export class AdminViewComponent {
       await this.state.refreshAll();
       this.state.notify(
         'success',
-        `USGS poll complete: ${res.run.fetchedCount} fetched, ${res.run.insertedCount} new events, ${res.deliveriesTriggered} deliveries triggered.`,
+        `USGS poll complete: ${res.run.fetchedCount} fetched, ${res.run.insertedCount} new, ${res.deliveriesTriggered} alerts triggered.`,
       );
     } catch {
-      this.state.notify('error', 'USGS live poll failed. Check network connectivity.');
+      this.state.notify('error', 'USGS live poll failed.');
     } finally {
       this.pollingUsgs.set(false);
     }
@@ -570,7 +624,7 @@ export class AdminViewComponent {
       await this.state.refreshAll();
       this.state.notify(
         'success',
-        `Simulated "${preset.label}" → ${res.deliveries.length} delivery record(s) created.`,
+        `Simulated "${preset.label}" → ${res.deliveries.length} delivery record(s).`,
       );
     } catch {
       this.state.notify('error', 'Event simulation failed.');
@@ -603,7 +657,7 @@ export class AdminViewComponent {
       await this.state.refreshAll();
       this.state.notify(
         'success',
-        `Custom event injected → ${res.deliveries.length} delivery record(s) created.`,
+        `Custom event injected → ${res.deliveries.length} delivery record(s).`,
       );
     } catch {
       this.state.notify('error', 'Failed to inject custom event.');
@@ -618,7 +672,7 @@ export class AdminViewComponent {
       await this.state.refreshAll();
       this.state.notify(
         enabled ? 'success' : 'info',
-        `${ct.displayName} global delivery ${enabled ? 're-enabled' : 'disabled via Kill Switch'}.`,
+        `${ct.displayName} ${enabled ? 're-enabled' : 'halted via Kill Switch'}.`,
       );
     } catch {
       this.state.notify('error', 'Failed to toggle channel kill switch.');
@@ -633,7 +687,7 @@ export class AdminViewComponent {
       this.state.notify(
         updated.status === 'sent' ? 'success' : 'error',
         updated.status === 'sent'
-          ? `Retry succeeded on attempt #${updated.attemptCount}!`
+          ? `Retry succeeded on attempt #${updated.attemptCount}.`
           : `Retry failed: ${updated.lastError}`,
       );
     } catch (err: unknown) {
