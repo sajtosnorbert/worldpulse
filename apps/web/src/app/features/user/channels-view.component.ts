@@ -30,6 +30,7 @@ import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.component';
 
@@ -42,6 +43,7 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
     ZardButtonComponent,
     ZardSwitchComponent,
     ZardAlertComponent,
+    AppBadgeComponent,
     SchemaChannelFormComponent,
     NotificationPreviewComponent,
   ],
@@ -98,20 +100,9 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
                 {{ ct.description }}
               </p>
             </div>
-            <span
-              class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium"
-              [class]="
-                ct.globallyEnabled
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-              "
-            >
-              <span
-                class="size-1.5 rounded-full"
-                [class]="ct.globallyEnabled ? 'bg-emerald-500' : 'bg-rose-500'"
-              ></span>
+            <app-badge [tone]="ct.globallyEnabled ? 'success' : 'danger'" [dot]="true">
               {{ ct.globallyEnabled ? 'Ready' : 'Paused' }}
-            </span>
+            </app-badge>
           </div>
         }
       </div>
@@ -136,18 +127,14 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
                 </div>
 
                 <div class="min-w-0 space-y-0.5">
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <span class="truncate text-sm font-medium text-foreground">{{ ch.label }}</span>
-                    <span class="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
-                      {{ ch.channelType }}
-                    </span>
-                    <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    <app-badge tone="neutral">{{ ch.channelType }}</app-badge>
+                    <app-badge [tone]="ch.config['deliveryMode'] === 'live' ? 'info' : 'neutral'">
                       {{ ch.config['deliveryMode'] === 'live' ? 'Live' : 'Sandbox' }}
-                    </span>
+                    </app-badge>
                     @if (ch.config['simulateFailure'] === true) {
-                      <span class="rounded bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-500">
-                        Simulating Errors
-                      </span>
+                      <app-badge tone="danger" [dot]="true">Simulating Errors</app-badge>
                     }
                   </div>
                   <p class="truncate font-mono text-xs text-muted-foreground">

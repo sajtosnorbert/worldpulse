@@ -40,6 +40,7 @@ import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardEmptyComponent } from '@/shared/components/empty';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import {
   formatCategoryLabel,
   severityAccentBarClass,
@@ -57,6 +58,7 @@ import {
     ZardSwitchComponent,
     ZardAlertComponent,
     ZardEmptyComponent,
+    AppBadgeComponent,
     SeverityBadgeComponent,
   ],
   viewProviders: [
@@ -182,9 +184,7 @@ import {
                   </button>
                   <app-severity-badge [severity]="rule.minSeverity" />
                   @if (!rule.isActive) {
-                    <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
-                      Paused
-                    </span>
+                    <app-badge tone="neutral">Paused</app-badge>
                   }
                 </div>
 
@@ -569,9 +569,9 @@ import {
               <ng-icon name="lucideFlaskConical" class="size-3.5 text-sky-500" />
               <span class="text-xs font-semibold text-foreground">Live Dry-Run Preview</span>
               @if (previewResult(); as preview) {
-                <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-foreground">
+                <app-badge tone="neutral">
                   {{ preview.matchedCount }} / {{ preview.evaluatedCount }} matched
-                </span>
+                </app-badge>
               }
             </div>
             <button

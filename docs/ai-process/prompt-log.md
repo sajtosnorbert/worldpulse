@@ -121,5 +121,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Replaced `tsx` with `@nestjs/cli` (`nest start --watch`) + `apps/api/nest-cli.json` pointing to `tsconfig.build.json`.
   - Verified `npm run dev:api` boots cleanly on port 3000 and serves live HTTP requests (`200` on `/api/rules`, `/api/channels/types`, `/api/admin/overview` with admin header; `403` without).
 
+---
+
+## Prompt #009 — Fixing Badge Alignment & Standardizing Reusable Badges
+- **Timestamp:** 2026-12-08 11:12 (+01:00)
+- **Phase:** Post-M5 Visual & Component Hygiene
+- **Attachment:** Screenshot showing misaligned `CRITICAL` and `SENT` badges in the Notification Inbox detail header
+- **Prompt (verbatim):**
+  > check the 2 badges in the attached screenshot, use reusable badges every time and keep items vertically aligned properly
+- **Intent:** Fix vertical misalignment between `<app-severity-badge>` and the adjacent `SENT` status pill, and replace all ad-hoc badge `<span>` markup across views with a single reusable badge component.
+- **AI Output Summary:**
+  - Identified root cause: `<app-severity-badge>` lacked `host: { class: 'inline-flex items-center shrink-0' }` (defaulting to `display: inline` baseline alignment) while the adjacent `SENT` pill was an ad-hoc `<span>` with different padding/height.
+  - Created `AppBadgeComponent` (`<app-badge>`) wrapping Zard UI's `ZardBadgeComponent` with fixed `h-5`, `leading-none`, and `inline-flex items-center` host classes, plus `DeliveryStatusBadgeComponent` (`<app-delivery-status-badge>`), and refactored `SeverityBadgeComponent` + all 5 views (`rules`, `channels`, `inbox`, `events`, `admin`) to use them everywhere.
+  - Added Karma regression test (`app-badge.component.spec.ts`) verifying consistent host flex alignment and `h-5` badge heights.
+
+
 
 

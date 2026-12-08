@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { EventCategory, EventSeverity } from '@world-alert/shared';
 import { AppStateService } from '@/core/services/app-state.service';
+import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import {
   formatCategoryLabel,
   severityAccentBarClass,
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-events-feed',
   standalone: true,
-  imports: [DatePipe, SeverityBadgeComponent],
+  imports: [DatePipe, AppBadgeComponent, SeverityBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
@@ -57,14 +58,12 @@ import {
             <div class="min-w-0 space-y-1.5 pl-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <app-severity-badge [severity]="ev.severity" />
-                <span class="font-mono text-[11px] text-muted-foreground">
+                <app-badge tone="neutral">{{ ev.source }}</app-badge>
+                <span class="font-mono text-[11px] leading-none text-muted-foreground">
                   {{ formatCat(ev.category) }}
                 </span>
                 <span class="text-border">·</span>
-                <span class="text-xs text-muted-foreground">{{ ev.region }}</span>
-                <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                  {{ ev.source }}
-                </span>
+                <span class="text-xs leading-none text-muted-foreground">{{ ev.region }}</span>
               </div>
 
               <h3 class="text-sm font-medium text-foreground leading-snug">{{ ev.title }}</h3>
@@ -82,9 +81,7 @@ import {
                   </span>
                 }
                 @if (ev.metrics.tsunami) {
-                  <span class="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-semibold text-rose-500">
-                    TSUNAMI FLAG
-                  </span>
+                  <app-badge tone="danger" [dot]="true">Tsunami Flag</app-badge>
                 }
                 @if (ev.metrics.percentChange !== undefined) {
                   <span

@@ -32,6 +32,7 @@ import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSwitchComponent } from '@/shared/components/switch';
+import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 
@@ -44,6 +45,8 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
     NgIcon,
     ZardButtonComponent,
     ZardSwitchComponent,
+    AppBadgeComponent,
+    DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
   ],
@@ -149,10 +152,7 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
               <div class="flex items-center gap-2">
                 <ng-icon name="lucideGlobe" class="size-4 text-sky-500" />
                 <h3 class="text-sm font-semibold text-foreground">USGS Seismic Feed</h3>
-                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
-                  <span class="size-1.5 rounded-full bg-emerald-500"></span>
-                  Live GeoJSON
-                </span>
+                <app-badge tone="success" [dot]="true">Live GeoJSON</app-badge>
               </div>
               <p class="text-xs text-muted-foreground">
                 Polls global M4.5+ earthquakes and runs deduplicated matching.
@@ -327,17 +327,10 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
               >
                 <div class="space-y-1 min-w-0">
                   <div class="flex items-center gap-2">
-                    <span
-                      class="size-2 rounded-full"
-                      [class]="ct.globallyEnabled ? 'bg-emerald-500' : 'bg-rose-500'"
-                    ></span>
                     <span class="text-sm font-medium text-foreground">{{ ct.displayName }}</span>
-                    <span
-                      class="font-mono text-[10px] font-semibold uppercase"
-                      [class]="ct.globallyEnabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'"
-                    >
+                    <app-badge [tone]="ct.globallyEnabled ? 'success' : 'danger'" [dot]="true">
                       {{ ct.globallyEnabled ? 'Active' : 'Halted' }}
-                    </span>
+                    </app-badge>
                   </div>
                   <p class="text-[11px] text-muted-foreground">
                     {{
@@ -435,16 +428,11 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                     <div class="truncate text-[11px] text-muted-foreground">{{ row.ruleName ?? row.ruleId }}</div>
                   </td>
                   <td data-label="Channel" class="whitespace-nowrap px-4 py-3">
-                    <span class="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] uppercase text-foreground">
-                      {{ row.channelType }}
-                    </span>
-                    <div class="mt-0.5 text-[11px] text-muted-foreground">{{ row.channelLabel }}</div>
+                    <app-badge tone="neutral">{{ row.channelType }}</app-badge>
+                    <div class="mt-1 text-[11px] text-muted-foreground">{{ row.channelLabel }}</div>
                   </td>
                   <td data-label="Status" class="max-w-xs px-4 py-3">
-                    <div class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase" [class]="statusTextClass(row.status)">
-                      <span class="size-1.5 rounded-full" [class]="statusDotClass(row.status)"></span>
-                      {{ row.status }}
-                    </div>
+                    <app-delivery-status-badge [status]="row.status" />
                     @if (row.lastError) {
                       <div class="mt-1 break-words font-mono text-[10px] text-rose-500">{{ row.lastError }}</div>
                     }
@@ -568,18 +556,6 @@ export class AdminViewComponent {
       return true;
     });
   });
-
-  protected statusDotClass(status: DeliveryRecord['status']): string {
-    if (status === 'failed') return 'bg-rose-500';
-    if (status === 'suppressed') return 'bg-amber-500';
-    return 'bg-emerald-500';
-  }
-
-  protected statusTextClass(status: DeliveryRecord['status']): string {
-    if (status === 'failed') return 'text-rose-500';
-    if (status === 'suppressed') return 'text-amber-500';
-    return 'text-emerald-600 dark:text-emerald-400';
-  }
 
   protected patchCustom(partial: Partial<{
     category: EventCategory;

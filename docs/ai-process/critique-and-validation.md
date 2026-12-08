@@ -26,6 +26,7 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-016** | Post-M5 | Human UX & Design Critique | Candidate rejected initial UI as "too generic AI-generated" | **Full operational UX overhaul:** Benchmarked Better Stack, Datadog Monitors, Grafana Alerting & Linear; replaced card grids, top tabs, and prototype copy with a Left Sidebar Rail, Dual Theme (Dark default + Light toggle), hairline list rows, Inter + JetBrains Mono typography, and auto-updating Slide-Over Drawers. Added `color-scheme` after browser audit spotted light native scrollbars/checkboxes in dark mode. |
 | **CV-017** | Post-M5 | Shared Contracts Audit | Audited `apps/api` vs `apps/web` for duplicated types & DTOs | **Consolidated into `@world-alert/shared`:** Extracted mirrored domain models, API DTOs, and enum type guards into `packages/shared` (dual CJS/ESM build) instead of risky TS path aliases across `rootDir` boundaries. Also caught & removed stray `"world-alert-platform": "file:../.."` entry in `apps/web/package.json`. |
 | **CV-018** | Post-M5 | Dev Runner Verification | Human tested `npm run dev:api` locally and hit startup failure | **Caught `tsx`/esbuild incompatibility with NestJS decorators:** `tsx` does not support `emitDecoratorMetadata` and errored on `@Inject` parameter decorators (missed earlier because E2E ran `node dist/main.js`). Replaced `tsx` with `@nestjs/cli` (`nest start --watch`) + `nest-cli.json`, and verified live HTTP responses directly via `npm run dev:api`. |
+| **CV-019** | Post-M5 | Visual / Component Audit | Human spotted vertical misalignment between `CRITICAL` and `SENT` badges in Inbox | **Standardized reusable badges:** `<app-severity-badge>` had default `display: inline` host while `SENT` was an ad-hoc `<span>`. Built `<app-badge>` (wrapping Zard `ZardBadgeComponent` with fixed `h-5` + `inline-flex items-center` host) and `<app-delivery-status-badge>`, replaced all ad-hoc badges across 5 views, and added Karma regression test. |
 
 ---
 
@@ -153,6 +154,13 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Context:** When running `npm run dev:api` (`tsx watch src/main.ts`) locally, startup crashed immediately with `TransformError: Parameter decorators only work when experimental decorators are enabled` in `channel-registry.service.ts`.
 - **Root Cause:** `tsx` transpiles with `esbuild`, which does not support TypeScript's `emitDecoratorMetadata` (`design:paramtypes`) required by NestJS dependency injection. Earlier live browser verification booted the `tsc`-compiled `dist/main.js`, leaving the `start:dev` script untested.
 - **Action Taken:** Uninstalled `tsx`, installed `@nestjs/cli`, added `apps/api/nest-cli.json` wired to `tsconfig.build.json`, switched `start:dev` to `nest start --watch`, and verified `npm run dev:api` directly with live HTTP checks (`[200, 200, 403, 200]`).
+
+### CV-019 — Fixing Angular Host Element Badge Misalignment & Eliminating Ad-Hoc Badge Markup
+- **Phase:** Post-M5 Visual Polish
+- **Context:** Human visual inspection of the Notification Inbox header caught `CRITICAL` (`<app-severity-badge>`) sitting lower than the adjacent `SENT` badge.
+- **Root Cause:** Angular custom element hosts default to `display: inline`, causing `<app-severity-badge>` to baseline-align differently from a sibling `<span class="inline-flex ...">`, while ad-hoc status pills across views duplicated slightly inconsistent padding (`py-0.5` vs `h-5`).
+- **Action Taken:** Introduced `<app-badge>` (wrapping Zard UI's `ZardBadgeComponent`) and `<app-delivery-status-badge>`, added `host: { class: 'inline-flex items-center shrink-0' }` across all badge components, replaced all ad-hoc badge `<span>` elements across Rules, Channels, Inbox, Events, and Admin views, and added `app-badge.component.spec.ts`.
+
 
 
 

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import type { DeliveryRecord } from '@world-alert/shared';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardEmptyComponent } from '@/shared/components/empty';
+import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
 
@@ -12,6 +13,8 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
   imports: [
     DatePipe,
     ZardEmptyComponent,
+    AppBadgeComponent,
+    DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
   ],
@@ -76,17 +79,11 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                 }
 
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="size-2 rounded-full"
-                      [class]="statusDotClass(item.status)"
-                      aria-hidden="true"
-                    ></span>
-                    <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {{ item.channelType }} · {{ item.status }}
-                    </span>
+                  <div class="flex items-center gap-1.5">
+                    <app-badge tone="neutral">{{ item.channelType }}</app-badge>
+                    <app-delivery-status-badge [status]="item.status" />
                   </div>
-                  <span class="font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <span class="font-mono text-[10px] leading-none tabular-nums text-muted-foreground">
                     {{ item.createdAt | date: 'HH:mm' }}
                   </span>
                 </div>
@@ -122,13 +119,8 @@ import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
                     @if (selected.eventSeverity) {
                       <app-severity-badge [severity]="selected.eventSeverity" />
                     }
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase"
-                      [class]="statusPillClass(selected.status)"
-                    >
-                      {{ selected.status }}
-                    </span>
-                    <span class="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <app-delivery-status-badge [status]="selected.status" />
+                    <span class="font-mono text-[11px] leading-none tabular-nums text-muted-foreground">
                       attempts: {{ selected.attemptCount }} · {{ selected.createdAt | date: 'MMM d, HH:mm:ss' }}
                     </span>
                   </div>
@@ -185,20 +177,4 @@ export class InboxViewComponent {
     const chosen = list.find((d) => d.id === this.selectedId());
     return chosen ?? list[0];
   });
-
-  protected statusDotClass(status: DeliveryRecord['status']): string {
-    if (status === 'failed') return 'bg-rose-500';
-    if (status === 'suppressed') return 'bg-amber-500';
-    return 'bg-emerald-500';
-  }
-
-  protected statusPillClass(status: DeliveryRecord['status']): string {
-    if (status === 'failed') {
-      return 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400';
-    }
-    if (status === 'suppressed') {
-      return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400';
-    }
-    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
-  }
 }
