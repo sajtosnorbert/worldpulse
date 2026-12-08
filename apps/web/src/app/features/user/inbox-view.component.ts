@@ -129,16 +129,22 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                 <button
                   type="button"
                   (click)="selectDelivery(item)"
-                  class="relative min-h-[96px] w-full px-4 py-3.5 text-left transition-colors space-y-1.5"
+                  class="group relative min-h-[96px] w-full px-4 py-3.5 text-left transition-colors space-y-1.5"
                   [class]="
                     activeDelivery()?.id === item.id
                       ? 'bg-surface-subtle dark:bg-white/[0.06]'
                       : 'hover:bg-accent/50 dark:hover:bg-white/[0.04]'
                   "
                 >
-                  @if (activeDelivery()?.id === item.id) {
-                    <span class="absolute inset-y-0 left-0 w-0.5 bg-sky-500" aria-hidden="true"></span>
-                  }
+                  <span
+                    class="absolute inset-y-0 left-0 w-0.5 transition-colors"
+                    [class]="
+                      activeDelivery()?.id === item.id
+                        ? 'bg-sky-500'
+                        : 'bg-transparent group-hover:bg-sky-500/60 dark:group-hover:bg-sky-400/60'
+                    "
+                    aria-hidden="true"
+                  ></span>
 
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5">

@@ -273,6 +273,18 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **AI Output Summary:**
   - Upgraded hover elevation, surface contrast (`hover:bg-accent/70 dark:hover:bg-white/[0.06]`), sky border highlights (`hover:border-sky-500/50 dark:hover:border-sky-400/50`), and subtle shadow across Demo Login account cards (`login-view.component.ts`), Admin Incident Simulator preset cards (`admin-view.component.ts`), Notification Inbox delivery items (`inbox-view.component.ts`), Rule Builder category/severity radio cards & destination checkbox rows (`rules-view.component.ts`), and list/table rows (`channels-view.component.ts`, `events-feed.component.ts`, `admin-view.component.ts`).
 
+---
+
+## Prompt #021 — Notification Inbox Left Accent Bar on Hover
+- **Timestamp:** 2026-12-08 12:51 (+01:00)
+- **Phase:** Post-M5 Interaction Polish
+- **Prompt (verbatim):**
+  > on the notification box, also add the left border change to the hover state too
+- **Intent:** Reveal the left sky accent bar on hover for unselected Notification Inbox items (matching the active item's left bar with zero layout shift).
+- **AI Output Summary:**
+  - Updated `InboxViewComponent` (`inbox-view.component.ts`) to always render the `absolute inset-y-0 left-0 w-0.5` accent bar with `bg-sky-500` when selected and `bg-transparent group-hover:bg-sky-500/60 dark:group-hover:bg-sky-400/60` on hover.
+
+
 
 
 
