@@ -5,7 +5,7 @@ import {
   SendResult,
   ValidationResult,
   WorldEvent,
-} from '../common/types/domain.types';
+} from '@world-alert/shared';
 
 export const CHANNEL_ADAPTERS = Symbol('CHANNEL_ADAPTERS');
 

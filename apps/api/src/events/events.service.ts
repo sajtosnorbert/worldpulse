@@ -3,26 +3,16 @@ import { randomUUID } from 'node:crypto';
 import {
   DeliveryRecord,
   EventCategory,
-  EventMetrics,
   EventSeverity,
+  PollUsgsResponse,
+  SimulateEventDto,
+  SimulateEventResponse,
   SourceRunRecord,
   WorldEvent,
-} from '../common/types/domain.types';
+} from '@world-alert/shared';
 import { SqliteService } from '../database/sqlite.service';
 import { DeliveriesService } from '../deliveries/deliveries.service';
 import { NormalizedIncomingEvent, UsgsSourceService } from './usgs-source.service';
-
-export interface SimulateEventDto {
-  category: EventCategory;
-  severity: EventSeverity;
-  title: string;
-  summary: string;
-  region?: string;
-  url?: string;
-  metrics?: EventMetrics;
-  tags?: string[];
-  externalId?: string;
-}
 
 interface WorldEventRow {
   id: string;
@@ -141,7 +131,7 @@ export class EventsService {
     return { inserted: true, event: created, deliveries };
   }
 
-  async simulateEvent(dto: SimulateEventDto) {
+  async simulateEvent(dto: SimulateEventDto): Promise<SimulateEventResponse> {
     const now = new Date().toISOString();
     const externalId = dto.externalId?.trim() || `sim-${Date.now()}-${randomUUID().slice(0, 6)}`;
     return this.ingestEvent({
@@ -159,11 +149,7 @@ export class EventsService {
     });
   }
 
-  async pollUsgsFeed(): Promise<{
-    run: SourceRunRecord;
-    insertedEvents: WorldEvent[];
-    deliveriesTriggered: number;
-  }> {
+  async pollUsgsFeed(): Promise<PollUsgsResponse> {
     const runId = randomUUID();
     const startedAt = new Date().toISOString();
 

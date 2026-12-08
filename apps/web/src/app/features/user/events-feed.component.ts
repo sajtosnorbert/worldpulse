@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { EventCategory, EventSeverity } from '@/core/models/alert.models';
+import type { EventCategory, EventSeverity } from '@world-alert/shared';
 import { AppStateService } from '@/core/services/app-state.service';
 import {
   formatCategoryLabel,

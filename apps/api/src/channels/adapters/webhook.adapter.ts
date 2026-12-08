@@ -6,7 +6,7 @@ import {
   SendResult,
   ValidationResult,
   WorldEvent,
-} from '../../common/types/domain.types';
+} from '@world-alert/shared';
 import { validateSafeWebhookUrl } from '../../common/utils/url-safety.util';
 import { NotificationChannelAdapter } from '../channel-adapter.interface';
 

@@ -1,6 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RenderedNotification } from '@/core/models/alert.models';
+import type { RenderedNotification } from '@world-alert/shared';
 
 interface SlackBlock {
   type: string;

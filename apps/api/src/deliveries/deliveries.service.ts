@@ -10,7 +10,7 @@ import {
   EventSeverity,
   RenderedNotification,
   WorldEvent,
-} from '../common/types/domain.types';
+} from '@world-alert/shared';
 import { DEFAULT_DEMO_USER_ID, SqliteService } from '../database/sqlite.service';
 import { RuleMatcherService } from '../rules/rule-matcher.service';
 import { RulesService } from '../rules/rules.service';

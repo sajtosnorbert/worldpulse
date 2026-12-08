@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ChannelConfigField } from '@/core/models/alert.models';
+import type { ChannelConfigField } from '@world-alert/shared';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 
 /**

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChannelConfigField } from '@/core/models/alert.models';
+import type { ChannelConfigField } from '@world-alert/shared';
 import { SchemaChannelFormComponent } from './schema-channel-form.component';
 
 describe('SchemaChannelFormComponent', () => {

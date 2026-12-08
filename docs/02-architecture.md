@@ -2,9 +2,10 @@
 
 ## 1. High-Level Overview
 
-The application is structured as a lightweight two-app TypeScript workspace:
+The application is structured as a lightweight TypeScript monorepo with a shared contracts package:
+- `packages/shared` (`@world-alert/shared`) — Single source of truth for domain models, constants/type guards, and REST request/response DTOs (dual CJS/ESM build)
 - `apps/api` — **NestJS** REST API + ingestion/matching/delivery engine + SQLite (`node:sqlite`)
-- `apps/web` — **Angular** (standalone components + Signals) + **Tailwind CSS v4** + **Zard UI** (`@ngzard/ui`)
+- `apps/web` — **Angular** (standalone components + Signals) + **Tailwind CSS v4** + **Zard UI** (`zard-cli`)
 
 ```mermaid
 flowchart LR

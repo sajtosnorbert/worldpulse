@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import type { AdminOverview, SimulateEventDto } from '@world-alert/shared';
 import { ChannelRegistryService } from '../channels/channel-registry.service';
 import { SqliteService } from '../database/sqlite.service';
 import { DeliveriesService } from '../deliveries/deliveries.service';
-import { EventsService, SimulateEventDto } from '../events/events.service';
+import { EventsService } from '../events/events.service';
 import { RulesService } from '../rules/rules.service';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class AdminService {
     private readonly rulesService: RulesService,
   ) {}
 
-  getOverview() {
+  getOverview(): AdminOverview {
     const db = this.sqlite.connection;
     const totalEvents = (db.prepare('SELECT COUNT(*) as c FROM world_events').get() as { c: number }).c;
     const totalRules = (db.prepare('SELECT COUNT(*) as c FROM alert_rules').get() as { c: number }).c;

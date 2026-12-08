@@ -95,3 +95,17 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Rebuilt the entire Angular + Tailwind v4 + Zard UI workspace with obsidian dark + crisp light tokens, `color-scheme` native control support, left sidebar rail, structured rule/channel rows, natural-language Rule Formula banner, debounced auto-updating dry-run drawer, and hairline-divided Admin telemetry strip.
   - Re-verified all 6 flows (Dark + Light) in live Chrome @ 1440×900 (`0` app console errors, `0` failed requests, `0` DevTools a11y/form warnings), dropped initial bundle to `447.02 kB` (0 warnings), and recaptured all 6 screenshots (`01`–`06`).
 
+---
+
+## Prompt #007 — Shared Contracts Audit & Refactoring
+- **Timestamp:** 2026-12-08 11:01 (+01:00)
+- **Phase:** Post-M5 Codebase Hygiene & Refactoring
+- **Prompt (verbatim):**
+  > check the frontend and backend codebase for shared codebase (reusable types, interfaces) and refactor if applicable
+- **Intent:** Identify duplicated TypeScript types, interfaces, DTOs, and enum constants across `apps/api` and `apps/web`, and consolidate them into a single shared package without breaking NestJS CommonJS builds or Angular esbuild bundling.
+- **AI Output Summary:**
+  - Found ~160 lines of mirrored domain types (`apps/api/src/common/types/domain.types.ts` vs `apps/web/src/app/core/models/alert.models.ts`), duplicated API DTOs (`CreateAlertRuleDto`, `SimulateEventDto`, `AdminOverview`, `RulePreviewResponse`, etc.), duplicated category/severity validation Sets, and an accidental self-referential `"world-alert-platform": "file:../.."` entry in `apps/web/package.json`.
+  - Created `packages/shared` (`@world-alert/shared`) with dual CJS + ESM + `.d.ts` output and linked it cleanly via local `file:../../packages/shared` dependencies (preserving isolated `node_modules` between NestJS 11 and Angular 19).
+  - Removed the duplicated model files and refactored all backend & frontend services, controllers, components, and tests to import from `@world-alert/shared`.
+
+

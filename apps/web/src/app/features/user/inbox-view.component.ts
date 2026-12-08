@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DeliveryRecord } from '@/core/models/alert.models';
+import type { DeliveryRecord } from '@world-alert/shared';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardEmptyComponent } from '@/shared/components/empty';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';

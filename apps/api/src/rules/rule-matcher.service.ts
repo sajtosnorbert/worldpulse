@@ -4,7 +4,7 @@ import {
   RuleMatchExplanation,
   SEVERITY_RANK,
   WorldEvent,
-} from '../common/types/domain.types';
+} from '@world-alert/shared';
 
 export type RuleMatcherInput = Pick<
   AlertRule,

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import {
+import type {
   AdminOverview,
   AlertRule,
   ChannelTypeWithStatus,
@@ -8,7 +8,7 @@ import {
   SimulatorPreset,
   UserChannel,
   WorldEvent,
-} from '../models/alert.models';
+} from '@world-alert/shared';
 import { AlertApiService } from './alert-api.service';
 
 export type WorkspaceRole = 'user' | 'admin';

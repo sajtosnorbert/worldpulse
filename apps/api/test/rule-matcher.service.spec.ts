@@ -1,4 +1,4 @@
-import { WorldEvent } from '../src/common/types/domain.types';
+import { WorldEvent } from '@world-alert/shared';
 import { RuleMatcherService } from '../src/rules/rule-matcher.service';
 
 describe('RuleMatcherService', () => {

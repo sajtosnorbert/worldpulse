@@ -2,35 +2,20 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { randomUUID } from 'node:crypto';
 import {
   AlertRule,
+  CreateAlertRuleDto,
+  DeleteResponse,
   EventSeverity,
+  isEventSeverity,
+  isRuleCategory,
   MetricField,
   RuleCategory,
+  RulePreviewRequestDto,
+  RulePreviewResponse,
+  UpdateAlertRuleDto,
   WorldEvent,
-} from '../common/types/domain.types';
+} from '@world-alert/shared';
 import { DEFAULT_DEMO_USER_ID, SqliteService } from '../database/sqlite.service';
 import { RuleMatcherService } from './rule-matcher.service';
-
-export interface CreateAlertRuleDto {
-  name: string;
-  category: RuleCategory;
-  minSeverity: EventSeverity;
-  keywords?: string[];
-  metricField?: MetricField | null;
-  metricMinValue?: number | null;
-  cooldownMinutes?: number;
-  channelIds: string[];
-  isActive?: boolean;
-}
-
-export interface UpdateAlertRuleDto extends Partial<CreateAlertRuleDto> {}
-
-export interface RulePreviewRequestDto {
-  category: RuleCategory;
-  minSeverity: EventSeverity;
-  keywords?: string[];
-  metricField?: MetricField | null;
-  metricMinValue?: number | null;
-}
 
 interface AlertRuleRow {
   id: string;
@@ -63,9 +48,6 @@ interface WorldEventRow {
   occurred_at: string;
   ingested_at: string;
 }
-
-const VALID_CATEGORIES = new Set(['all', 'natural_disaster', 'market_movement', 'breaking_news']);
-const VALID_SEVERITIES = new Set(['low', 'medium', 'high', 'critical']);
 
 @Injectable()
 export class RulesService {
@@ -184,17 +166,17 @@ export class RulesService {
     return this.getRuleById(id);
   }
 
-  deleteRule(id: string): { deleted: boolean } {
+  deleteRule(id: string): DeleteResponse {
     this.getRuleById(id);
     this.sqlite.connection.prepare('DELETE FROM alert_rules WHERE id = ?').run(id);
     return { deleted: true };
   }
 
-  previewRule(dto: RulePreviewRequestDto) {
-    if (!VALID_CATEGORIES.has(dto.category)) {
+  previewRule(dto: RulePreviewRequestDto): RulePreviewResponse {
+    if (!isRuleCategory(dto.category)) {
       throw new BadRequestException(`Invalid category "${dto.category}"`);
     }
-    if (!VALID_SEVERITIES.has(dto.minSeverity)) {
+    if (!isEventSeverity(dto.minSeverity)) {
       throw new BadRequestException(`Invalid minSeverity "${dto.minSeverity}"`);
     }
 
@@ -248,10 +230,10 @@ export class RulesService {
     if (!dto.name || !dto.name.trim()) {
       errors.name = 'Rule name is required.';
     }
-    if (!VALID_CATEGORIES.has(dto.category)) {
+    if (!isRuleCategory(dto.category)) {
       errors.category = 'Invalid category.';
     }
-    if (!VALID_SEVERITIES.has(dto.minSeverity)) {
+    if (!isEventSeverity(dto.minSeverity)) {
       errors.minSeverity = 'Invalid minimum severity.';
     }
     if (!Array.isArray(dto.channelIds) || dto.channelIds.length === 0) {

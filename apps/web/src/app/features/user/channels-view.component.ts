@@ -20,11 +20,11 @@ import {
   lucideX,
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
-import {
+import type {
   ChannelTypeWithStatus,
   SendResult,
   UserChannel,
-} from '@/core/models/alert.models';
+} from '@world-alert/shared';
 import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';

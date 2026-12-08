@@ -71,8 +71,7 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
 
 ### 1. Install Dependencies
 ```bash
-npm --prefix apps/api install
-npm --prefix apps/web install
+npm run install:all
 ```
 
 ### 2. Start Backend & Frontend (2 terminals)
@@ -93,6 +92,6 @@ npm run test:api
 npm run build:api
 
 # Frontend: Karma/Jasmine component tests + Angular production build
-npm --prefix apps/web test -- --watch=false --browsers=ChromeHeadless
+npm run test:web
 npm run build:web
 ```

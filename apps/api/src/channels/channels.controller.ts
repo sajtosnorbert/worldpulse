@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { CreateUserChannelDto, UpdateUserChannelDto } from '@world-alert/shared';
 import { ChannelRegistryService } from './channel-registry.service';
-import { ChannelsService, CreateUserChannelDto, UpdateUserChannelDto } from './channels.service';
+import { ChannelsService } from './channels.service';
 
 @ApiTags('Channels')
 @Controller('channels')

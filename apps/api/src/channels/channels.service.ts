@@ -1,21 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { AlertRule, SendResult, UserChannel, WorldEvent } from '../common/types/domain.types';
+import {
+  AlertRule,
+  CreateUserChannelDto,
+  DeleteResponse,
+  SendResult,
+  UpdateUserChannelDto,
+  UserChannel,
+  WorldEvent,
+} from '@world-alert/shared';
 import { DEFAULT_DEMO_USER_ID, SqliteService } from '../database/sqlite.service';
 import { ChannelRegistryService } from './channel-registry.service';
-
-export interface CreateUserChannelDto {
-  channelType: string;
-  label: string;
-  config: Record<string, unknown>;
-  isActive?: boolean;
-}
-
-export interface UpdateUserChannelDto {
-  label?: string;
-  config?: Record<string, unknown>;
-  isActive?: boolean;
-}
 
 interface UserChannelRow {
   id: string;
@@ -113,7 +108,7 @@ export class ChannelsService {
     return this.getChannelById(id);
   }
 
-  deleteChannel(id: string): { deleted: boolean } {
+  deleteChannel(id: string): DeleteResponse {
     this.getChannelById(id);
     this.sqlite.connection.prepare('DELETE FROM user_channels WHERE id = ?').run(id);
 

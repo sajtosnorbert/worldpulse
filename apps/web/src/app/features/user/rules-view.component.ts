@@ -26,13 +26,15 @@ import {
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
 import {
-  AlertRule,
-  EventSeverity,
-  MetricField,
-  RuleCategory,
-  RulePreviewResponse,
-} from '@/core/models/alert.models';
-import { AlertApiService, CreateRulePayload } from '@/core/services/alert-api.service';
+  EVENT_SEVERITIES,
+  type AlertRule,
+  type CreateAlertRuleDto,
+  type EventSeverity,
+  type MetricField,
+  type RuleCategory,
+  type RulePreviewResponse,
+} from '@world-alert/shared';
+import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
@@ -655,7 +657,7 @@ export class RulesViewComponent implements OnDestroy {
   protected readonly previewLoading = signal(false);
   protected readonly previewResult = signal<RulePreviewResponse | null>(null);
 
-  protected readonly draft = signal<CreateRulePayload>(this.emptyDraft());
+  protected readonly draft = signal<Required<CreateAlertRuleDto>>(this.emptyDraft());
 
   protected readonly categoryFilterOptions: Array<{
     value: RuleCategory;
@@ -668,7 +670,7 @@ export class RulesViewComponent implements OnDestroy {
     { value: 'breaking_news', label: 'Breaking News', shortLabel: 'News' },
   ];
 
-  protected readonly severityOptions: EventSeverity[] = ['low', 'medium', 'high', 'critical'];
+  protected readonly severityOptions: readonly EventSeverity[] = EVENT_SEVERITIES;
 
   protected readonly filteredRules = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -757,7 +759,7 @@ export class RulesViewComponent implements OnDestroy {
     this.formError.set(null);
   }
 
-  protected patchDraft(partial: Partial<CreateRulePayload>, triggerPreview = false): void {
+  protected patchDraft(partial: Partial<Required<CreateAlertRuleDto>>, triggerPreview = false): void {
     this.draft.update((prev) => ({ ...prev, ...partial }));
     if (triggerPreview) {
       this.scheduleLivePreview();
@@ -913,7 +915,7 @@ export class RulesViewComponent implements OnDestroy {
     }
   }
 
-  private emptyDraft(): CreateRulePayload {
+  private emptyDraft(): Required<CreateAlertRuleDto> {
     return {
       name: '',
       category: 'natural_disaster',

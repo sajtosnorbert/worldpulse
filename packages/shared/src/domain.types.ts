@@ -2,13 +2,7 @@ export type EventCategory = 'natural_disaster' | 'market_movement' | 'breaking_n
 export type RuleCategory = EventCategory | 'all';
 export type EventSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type DeliveryStatus = 'sent' | 'failed' | 'suppressed';
-
-export const SEVERITY_RANK: Record<EventSeverity, number> = {
-  low: 1,
-  medium: 2,
-  high: 3,
-  critical: 4,
-};
+export type MetricField = 'magnitude' | 'percentChange';
 
 export interface EventMetrics {
   magnitude?: number;
@@ -72,8 +66,6 @@ export interface UserChannel {
   createdAt: string;
   updatedAt: string;
 }
-
-export type MetricField = 'magnitude' | 'percentChange';
 
 export interface AlertRule {
   id: string;
@@ -146,4 +138,17 @@ export interface SendResult {
 export interface RuleMatchExplanation {
   matched: boolean;
   reasons: string[];
+}
+
+export interface SimulatorPreset {
+  id: string;
+  label: string;
+  category: EventCategory;
+  severity: EventSeverity;
+  title: string;
+  summary: string;
+  region: string;
+  url: string;
+  metrics: EventMetrics;
+  tags: string[];
 }

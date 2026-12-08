@@ -2,7 +2,7 @@ import { EmailChannelAdapter } from '../src/channels/adapters/email.adapter';
 import { SlackChannelAdapter } from '../src/channels/adapters/slack.adapter';
 import { WebhookChannelAdapter } from '../src/channels/adapters/webhook.adapter';
 import { NotificationChannelAdapter } from '../src/channels/channel-adapter.interface';
-import { AlertRule, WorldEvent } from '../src/common/types/domain.types';
+import { AlertRule, WorldEvent } from '@world-alert/shared';
 
 describe('NotificationChannelAdapter Contract & Security Tests', () => {
   const emailAdapter = new EmailChannelAdapter();

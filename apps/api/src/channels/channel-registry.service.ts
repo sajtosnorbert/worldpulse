@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { ChannelTypeWithStatus } from '../common/types/domain.types';
+import { ChannelTypeWithStatus } from '@world-alert/shared';
 import { SqliteService } from '../database/sqlite.service';
 import { CHANNEL_ADAPTERS, NotificationChannelAdapter } from './channel-adapter.interface';
 

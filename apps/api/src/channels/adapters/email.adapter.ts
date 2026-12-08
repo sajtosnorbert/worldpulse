@@ -6,7 +6,7 @@ import {
   SendResult,
   ValidationResult,
   WorldEvent,
-} from '../../common/types/domain.types';
+} from '@world-alert/shared';
 import { NotificationChannelAdapter } from '../channel-adapter.interface';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

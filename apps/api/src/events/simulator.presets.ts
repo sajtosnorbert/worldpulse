@@ -1,17 +1,4 @@
-import { EventCategory, EventMetrics, EventSeverity } from '../common/types/domain.types';
-
-export interface SimulatorPreset {
-  id: string;
-  label: string;
-  category: EventCategory;
-  severity: EventSeverity;
-  title: string;
-  summary: string;
-  region: string;
-  url: string;
-  metrics: EventMetrics;
-  tags: string[];
-}
+import type { SimulatorPreset } from '@world-alert/shared';
 
 export const SIMULATOR_PRESETS: SimulatorPreset[] = [
   {

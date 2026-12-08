@@ -4,11 +4,13 @@
   "private": true,
   "description": "World Event Alerting Platform — Sonrisa Feature Design & Build Assignment",
   "scripts": {
-    "dev:api": "npm --prefix apps/api run start:dev",
-    "dev:web": "npm --prefix apps/web run start",
-    "build:api": "npm --prefix apps/api run build",
-    "build:web": "npm --prefix apps/web run build",
-    "test:api": "npm --prefix apps/api test",
-    "test:web": "npm --prefix apps/web test -- --watch=false"
+    "install:all": "npm --prefix packages/shared install && npm --prefix packages/shared run build && npm --prefix apps/api install && npm --prefix apps/web install",
+    "build:shared": "npm --prefix packages/shared run build",
+    "dev:api": "npm run build:shared && npm --prefix apps/api run start:dev",
+    "dev:web": "npm run build:shared && npm --prefix apps/web run start",
+    "build:api": "npm run build:shared && npm --prefix apps/api run build",
+    "build:web": "npm run build:shared && npm --prefix apps/web run build",
+    "test:api": "npm run build:shared && npm --prefix apps/api test",
+    "test:web": "npm run build:shared && npm --prefix apps/web test -- --watch=false --browsers=ChromeHeadless"
   }
 }

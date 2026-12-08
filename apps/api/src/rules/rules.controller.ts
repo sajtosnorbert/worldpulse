@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
+import type {
   CreateAlertRuleDto,
   RulePreviewRequestDto,
-  RulesService,
   UpdateAlertRuleDto,
-} from './rules.service';
+} from '@world-alert/shared';
+import { RulesService } from './rules.service';
 
 @ApiTags('Alert Rules')
 @Controller('rules')

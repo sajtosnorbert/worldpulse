@@ -1,46 +1,26 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import {
+import type {
   AdminOverview,
   AlertRule,
   ChannelTypeWithStatus,
+  CreateAlertRuleDto,
+  CreateUserChannelDto,
+  DeleteResponse,
   DeliveryRecord,
-  EventCategory,
-  EventMetrics,
-  EventSeverity,
-  MetricField,
-  RuleCategory,
+  PollUsgsResponse,
+  RulePreviewRequestDto,
   RulePreviewResponse,
   SendResult,
+  SimulateEventDto,
+  SimulateEventResponse,
   SimulatorPreset,
-  SourceRunRecord,
+  UpdateAlertRuleDto,
+  UpdateUserChannelDto,
   UserChannel,
   WorldEvent,
-} from '../models/alert.models';
-
-export interface CreateRulePayload {
-  name: string;
-  category: RuleCategory;
-  minSeverity: EventSeverity;
-  keywords: string[];
-  metricField: MetricField | null;
-  metricMinValue: number | null;
-  cooldownMinutes: number;
-  channelIds: string[];
-  isActive: boolean;
-}
-
-export interface SimulateEventPayload {
-  category: EventCategory;
-  severity: EventSeverity;
-  title: string;
-  summary: string;
-  region?: string;
-  url?: string;
-  metrics?: EventMetrics;
-  tags?: string[];
-}
+} from '@world-alert/shared';
+import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class AlertApiService {
@@ -60,24 +40,16 @@ export class AlertApiService {
     return this.http.get<UserChannel[]>(`${this.baseUrl}/channels`);
   }
 
-  createChannel(payload: {
-    channelType: string;
-    label: string;
-    config: Record<string, unknown>;
-    isActive?: boolean;
-  }): Observable<UserChannel> {
+  createChannel(payload: CreateUserChannelDto): Observable<UserChannel> {
     return this.http.post<UserChannel>(`${this.baseUrl}/channels`, payload);
   }
 
-  updateChannel(
-    id: string,
-    payload: Partial<{ label: string; config: Record<string, unknown>; isActive: boolean }>,
-  ): Observable<UserChannel> {
+  updateChannel(id: string, payload: UpdateUserChannelDto): Observable<UserChannel> {
     return this.http.patch<UserChannel>(`${this.baseUrl}/channels/${id}`, payload);
   }
 
-  deleteChannel(id: string): Observable<{ deleted: boolean }> {
-    return this.http.delete<{ deleted: boolean }>(`${this.baseUrl}/channels/${id}`);
+  deleteChannel(id: string): Observable<DeleteResponse> {
+    return this.http.delete<DeleteResponse>(`${this.baseUrl}/channels/${id}`);
   }
 
   testChannel(id: string): Observable<SendResult> {
@@ -89,25 +61,19 @@ export class AlertApiService {
     return this.http.get<AlertRule[]>(`${this.baseUrl}/rules`);
   }
 
-  createRule(payload: CreateRulePayload): Observable<AlertRule> {
+  createRule(payload: CreateAlertRuleDto): Observable<AlertRule> {
     return this.http.post<AlertRule>(`${this.baseUrl}/rules`, payload);
   }
 
-  updateRule(id: string, payload: Partial<CreateRulePayload>): Observable<AlertRule> {
+  updateRule(id: string, payload: UpdateAlertRuleDto): Observable<AlertRule> {
     return this.http.patch<AlertRule>(`${this.baseUrl}/rules/${id}`, payload);
   }
 
-  deleteRule(id: string): Observable<{ deleted: boolean }> {
-    return this.http.delete<{ deleted: boolean }>(`${this.baseUrl}/rules/${id}`);
+  deleteRule(id: string): Observable<DeleteResponse> {
+    return this.http.delete<DeleteResponse>(`${this.baseUrl}/rules/${id}`);
   }
 
-  previewRule(payload: {
-    category: RuleCategory;
-    minSeverity: EventSeverity;
-    keywords: string[];
-    metricField: MetricField | null;
-    metricMinValue: number | null;
-  }): Observable<RulePreviewResponse> {
+  previewRule(payload: RulePreviewRequestDto): Observable<RulePreviewResponse> {
     return this.http.post<RulePreviewResponse>(`${this.baseUrl}/rules/preview`, payload);
   }
 
@@ -153,28 +119,20 @@ export class AlertApiService {
     );
   }
 
-  pollUsgsNow(): Observable<{
-    run: SourceRunRecord;
-    insertedEvents: WorldEvent[];
-    deliveriesTriggered: number;
-  }> {
-    return this.http.post<{
-      run: SourceRunRecord;
-      insertedEvents: WorldEvent[];
-      deliveriesTriggered: number;
-    }>(`${this.baseUrl}/admin/sources/usgs/poll`, {}, { headers: this.adminHeaders() });
+  pollUsgsNow(): Observable<PollUsgsResponse> {
+    return this.http.post<PollUsgsResponse>(
+      `${this.baseUrl}/admin/sources/usgs/poll`,
+      {},
+      { headers: this.adminHeaders() },
+    );
   }
 
-  simulateEvent(payload: SimulateEventPayload): Observable<{
-    inserted: boolean;
-    event: WorldEvent;
-    deliveries: DeliveryRecord[];
-  }> {
-    return this.http.post<{
-      inserted: boolean;
-      event: WorldEvent;
-      deliveries: DeliveryRecord[];
-    }>(`${this.baseUrl}/admin/events/simulate`, payload, { headers: this.adminHeaders() });
+  simulateEvent(payload: SimulateEventDto): Observable<SimulateEventResponse> {
+    return this.http.post<SimulateEventResponse>(
+      `${this.baseUrl}/admin/events/simulate`,
+      payload,
+      { headers: this.adminHeaders() },
+    );
   }
 
   getAdminDeliveries(filters?: { status?: string; channelType?: string }): Observable<DeliveryRecord[]> {

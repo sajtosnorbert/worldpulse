@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EventSeverity, WorldEvent } from '../common/types/domain.types';
+import { EventSeverity, WorldEvent } from '@world-alert/shared';
 
 export const USGS_FEED_URL =
   'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';

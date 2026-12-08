@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { EventCategory, EventSeverity } from '@/core/models/alert.models';
+import type { EventCategory, EventSeverity } from '@world-alert/shared';
 
 @Component({
   selector: 'app-severity-badge',
