@@ -33,6 +33,7 @@ describe('NotificationChannelAdapter Contract & Security Tests', () => {
     category: 'natural_disaster',
     minSeverity: 'high',
     keywords: [],
+    regionFilter: null,
     metricField: null,
     metricMinValue: null,
     cooldownMinutes: 10,

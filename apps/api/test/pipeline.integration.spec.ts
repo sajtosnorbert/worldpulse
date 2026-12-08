@@ -1,27 +1,36 @@
+import { AuthService } from '../src/auth/auth.service';
 import { EmailChannelAdapter } from '../src/channels/adapters/email.adapter';
 import { SlackChannelAdapter } from '../src/channels/adapters/slack.adapter';
 import { WebhookChannelAdapter } from '../src/channels/adapters/webhook.adapter';
 import { ChannelRegistryService } from '../src/channels/channel-registry.service';
 import { ChannelsService } from '../src/channels/channels.service';
-import { SqliteService } from '../src/database/sqlite.service';
+import { MAYA_DEMO_USER_ID, SqliteService } from '../src/database/sqlite.service';
 import { DeliveriesService } from '../src/deliveries/deliveries.service';
+import { BbcNewsSourceService } from '../src/events/bbc-news-source.service';
 import { EventsService } from '../src/events/events.service';
+import { MarketsSourceService } from '../src/events/markets-source.service';
+import { RealtimeService } from '../src/events/realtime.service';
 import { UsgsSourceService } from '../src/events/usgs-source.service';
 import { RuleMatcherService } from '../src/rules/rule-matcher.service';
 import { RulesService } from '../src/rules/rules.service';
 
 describe('Alerting Pipeline Integration (in-memory node:sqlite)', () => {
   let sqlite: SqliteService;
+  let authService: AuthService;
   let registry: ChannelRegistryService;
   let channelsService: ChannelsService;
   let rulesService: RulesService;
   let deliveriesService: DeliveriesService;
   let eventsService: EventsService;
   let usgsSource: UsgsSourceService;
+  let bbcSource: BbcNewsSourceService;
+  let marketsSource: MarketsSourceService;
+  let realtime: RealtimeService;
 
   beforeEach(() => {
     sqlite = new SqliteService(':memory:');
     sqlite.init();
+    authService = new AuthService(sqlite);
     registry = new ChannelRegistryService(
       [new EmailChannelAdapter(), new SlackChannelAdapter(), new WebhookChannelAdapter()],
       sqlite,
@@ -37,10 +46,21 @@ describe('Alerting Pipeline Integration (in-memory node:sqlite)', () => {
       registry,
     );
     usgsSource = new UsgsSourceService();
-    eventsService = new EventsService(sqlite, usgsSource, deliveriesService);
+    bbcSource = new BbcNewsSourceService();
+    marketsSource = new MarketsSourceService();
+    realtime = new RealtimeService();
+    eventsService = new EventsService(
+      sqlite,
+      usgsSource,
+      bbcSource,
+      marketsSource,
+      deliveriesService,
+      realtime,
+    );
   });
 
   afterEach(() => {
+    eventsService.onModuleDestroy();
     sqlite.onModuleDestroy();
   });
 
@@ -244,5 +264,126 @@ describe('Alerting Pipeline Integration (in-memory node:sqlite)', () => {
         channelIds: ['ch-does-not-exist'],
       }),
     ).toThrow();
+  });
+
+  it('authenticates demo users, isolates user rules/channels, and allows Admin oversight', () => {
+    const alexSession = authService.login('alex@worldpulse.dev', 'demo1234');
+    const mayaSession = authService.login('maya@worldpulse.dev', 'demo1234');
+    const adminSession = authService.login('admin@worldpulse.dev', 'admin1234');
+
+    expect(alexSession.user.role).toBe('user');
+    expect(adminSession.user.role).toBe('admin');
+    expect(authService.resolveSession(alexSession.token)?.id).toBe(alexSession.user.id);
+    expect(() => authService.login('alex@worldpulse.dev', 'wrong')).toThrow();
+
+    const mayaChannel = channelsService.createChannel(
+      {
+        channelType: 'email',
+        label: 'Maya Email',
+        config: { recipientEmail: 'maya@example.com', deliveryMode: 'sandbox' },
+      },
+      MAYA_DEMO_USER_ID,
+    );
+    const mayaRule = rulesService.createRule(
+      {
+        name: 'Maya Only Rule',
+        category: 'market_movement',
+        minSeverity: 'high',
+        channelIds: [mayaChannel.id],
+      },
+      MAYA_DEMO_USER_ID,
+    );
+
+    // Alex cannot modify Maya's rule or channel
+    expect(() => rulesService.updateRule(mayaRule.id, { isActive: false }, alexSession.user)).toThrow();
+    expect(() => channelsService.deleteChannel(mayaChannel.id, alexSession.user)).toThrow();
+
+    // Ops Admin CAN pause Maya's rule
+    const paused = rulesService.updateRule(mayaRule.id, { isActive: false }, adminSession.user);
+    expect(paused.isActive).toBe(false);
+
+    // Logout invalidates token
+    authService.logout(mayaSession.token);
+    expect(authService.resolveSession(mayaSession.token)).toBeNull();
+  });
+
+  it('parses BBC World RSS XML and CoinGecko market snapshots deterministically', () => {
+    const sampleXml = `
+      <rss><channel>
+        <item>
+          <title><![CDATA[Emergency blackout hits major European power grid]]></title>
+          <description><![CDATA[Grid operators report widespread outage across Europe.]]></description>
+          <link>https://www.bbc.co.uk/news/world-europe-123</link>
+          <guid>bbc-guid-123</guid>
+          <pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate>
+        </item>
+      </channel></rss>
+    `;
+    const newsEvents = bbcSource.parseRssXml(sampleXml);
+    expect(newsEvents).toHaveLength(1);
+    expect(newsEvents[0].category).toBe('breaking_news');
+    expect(newsEvents[0].severity).toBe('critical');
+    expect(newsEvents[0].region).toBe('Europe');
+
+    const marketEvent = marketsSource.normalizeCoinGeckoItem({
+      id: 'bitcoin',
+      symbol: 'btc',
+      name: 'Bitcoin',
+      current_price: 94250.5,
+      price_change_percentage_24h: -6.42,
+    });
+    expect(marketEvent).not.toBeNull();
+    expect(marketEvent?.category).toBe('market_movement');
+    expect(marketEvent?.severity).toBe('high');
+    expect(marketEvent?.metrics.ticker).toBe('BTC');
+    expect(marketEvent?.metrics.percentChange).toBe(-6.42);
+  });
+
+  it('tracks channel health, inbox read state, and bulk retries all failed deliveries', async () => {
+    const webhook = channelsService.createChannel({
+      channelType: 'webhook',
+      label: 'Flaky Hook',
+      config: {
+        endpointUrl: 'https://hooks.example.com/flaky',
+        deliveryMode: 'sandbox',
+        simulateFailure: true,
+      },
+    });
+    rulesService.createRule({
+      name: 'Catch All',
+      category: 'all',
+      minSeverity: 'low',
+      cooldownMinutes: 0,
+      channelIds: [webhook.id],
+    });
+
+    const sim = await eventsService.simulateEvent({
+      category: 'breaking_news',
+      severity: 'high',
+      title: 'Port outage',
+      summary: 'Operations halted.',
+    });
+    expect(sim.deliveries[0].status).toBe('failed');
+    expect(sim.deliveries[0].readAt).toBeNull();
+
+    // Mark read works
+    const readDelivery = deliveriesService.markRead(sim.deliveries[0].id, 'user-demo-1');
+    expect(readDelivery.readAt).toBeTruthy();
+
+    // Channel health reflects 1 failed delivery + 1 active rule
+    const channels = channelsService.listChannels('user-demo-1');
+    expect(channels[0].health?.failedCount).toBe(1);
+    expect(channels[0].health?.activeRuleCount).toBe(1);
+
+    // Fix channel and run bulk retry-all
+    channelsService.updateChannel(webhook.id, {
+      config: {
+        endpointUrl: 'https://hooks.example.com/flaky',
+        deliveryMode: 'sandbox',
+        simulateFailure: false,
+      },
+    });
+    const bulk = await deliveriesService.retryAllFailed();
+    expect(bulk).toEqual({ attempted: 1, succeeded: 1, failed: 0 });
   });
 });

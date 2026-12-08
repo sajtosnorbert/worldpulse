@@ -1,7 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   AlertRule,
+  AuthUser,
+  ChannelHealthSummary,
   CreateUserChannelDto,
   DeleteResponse,
   SendResult,
@@ -35,7 +42,66 @@ export class ChannelsService {
       .prepare('SELECT * FROM user_channels WHERE user_id = ? ORDER BY created_at ASC')
       .all(userId) as unknown as UserChannelRow[];
 
-    return rows.map((row) => this.mapRow(row));
+    const healthMap = this.computeHealthByChannel(userId);
+    return rows.map((row) => ({
+      ...this.mapRow(row),
+      health: healthMap.get(row.id) ?? {
+        lastSentAt: null,
+        sentCount: 0,
+        failedCount: 0,
+        activeRuleCount: 0,
+      },
+    }));
+  }
+
+  private computeHealthByChannel(userId: string): Map<string, ChannelHealthSummary> {
+    const map = new Map<string, ChannelHealthSummary>();
+    const ensure = (channelId: string): ChannelHealthSummary => {
+      let item = map.get(channelId);
+      if (!item) {
+        item = { lastSentAt: null, sentCount: 0, failedCount: 0, activeRuleCount: 0 };
+        map.set(channelId, item);
+      }
+      return item;
+    };
+
+    const deliveryStats = this.sqlite.connection
+      .prepare(
+        `SELECT d.user_channel_id,
+                SUM(CASE WHEN d.status = 'sent' THEN 1 ELSE 0 END) as sent_count,
+                SUM(CASE WHEN d.status = 'failed' THEN 1 ELSE 0 END) as failed_count,
+                MAX(CASE WHEN d.status = 'sent' THEN d.sent_at ELSE NULL END) as last_sent_at
+         FROM deliveries d
+         INNER JOIN user_channels c ON c.id = d.user_channel_id
+         WHERE c.user_id = ?
+         GROUP BY d.user_channel_id`,
+      )
+      .all(userId) as Array<{
+      user_channel_id: string;
+      sent_count: number;
+      failed_count: number;
+      last_sent_at: string | null;
+    }>;
+
+    for (const row of deliveryStats) {
+      const h = ensure(row.user_channel_id);
+      h.sentCount = Number(row.sent_count ?? 0);
+      h.failedCount = Number(row.failed_count ?? 0);
+      h.lastSentAt = row.last_sent_at ?? null;
+    }
+
+    const activeRules = this.sqlite.connection
+      .prepare('SELECT channel_ids_json FROM alert_rules WHERE user_id = ? AND is_active = 1')
+      .all(userId) as Array<{ channel_ids_json: string }>;
+
+    for (const r of activeRules) {
+      const ids = JSON.parse(r.channel_ids_json) as string[];
+      for (const cid of ids) {
+        ensure(cid).activeRuleCount += 1;
+      }
+    }
+
+    return map;
   }
 
   getChannelById(id: string): UserChannel {
@@ -72,8 +138,11 @@ export class ChannelsService {
     return this.getChannelById(id);
   }
 
-  updateChannel(id: string, dto: UpdateUserChannelDto): UserChannel {
+  updateChannel(id: string, dto: UpdateUserChannelDto, actor?: AuthUser): UserChannel {
     const existing = this.getChannelById(id);
+    if (actor && actor.role !== 'admin' && existing.userId !== actor.id) {
+      throw new ForbiddenException('You can only modify your own channels.');
+    }
     const nextLabel = dto.label !== undefined ? dto.label.trim() : existing.label;
     if (!nextLabel) {
       throw new BadRequestException({ message: 'Validation failed', errors: { label: 'Label cannot be empty.' } });
@@ -96,8 +165,11 @@ export class ChannelsService {
     return this.getChannelById(id);
   }
 
-  deleteChannel(id: string): DeleteResponse {
-    this.getChannelById(id);
+  deleteChannel(id: string, actor?: AuthUser): DeleteResponse {
+    const existing = this.getChannelById(id);
+    if (actor && actor.role !== 'admin' && existing.userId !== actor.id) {
+      throw new ForbiddenException('You can only delete your own channels.');
+    }
     this.sqlite.connection.prepare('DELETE FROM user_channels WHERE id = ?').run(id);
 
     // Cleanly detach deleted channel ID from any alert rules referencing it
@@ -119,8 +191,11 @@ export class ChannelsService {
     return { deleted: true };
   }
 
-  async sendTestNotification(id: string): Promise<SendResult> {
+  async sendTestNotification(id: string, actor?: AuthUser): Promise<SendResult> {
     const channel = this.getChannelById(id);
+    if (actor && actor.role !== 'admin' && channel.userId !== actor.id) {
+      throw new ForbiddenException('You can only test your own channels.');
+    }
     const adapter = this.registry.getAdapter(channel.channelType);
     const now = new Date().toISOString();
     const syntheticEvent: WorldEvent = {
@@ -146,6 +221,7 @@ export class ChannelsService {
       category: 'all',
       minSeverity: 'low',
       keywords: [],
+      regionFilter: null,
       metricField: null,
       metricMinValue: null,
       cooldownMinutes: 0,

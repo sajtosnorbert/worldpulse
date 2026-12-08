@@ -1,4 +1,20 @@
-import type { DeliveryStatus, EventCategory, EventSeverity, RuleCategory } from './domain.types';
+import type {
+  DeliveryStatus,
+  EventCategory,
+  EventSeverity,
+  LiveSourceKey,
+  RuleCategory,
+} from './domain.types';
+
+export const LIVE_SOURCE_KEYS: readonly LiveSourceKey[] = [
+  'usgs_earthquake',
+  'bbc_world_news',
+  'coingecko_markets',
+] as const;
+
+export function isLiveSourceKey(value: unknown): value is LiveSourceKey {
+  return typeof value === 'string' && (LIVE_SOURCE_KEYS as readonly string[]).includes(value);
+}
 
 export const EVENT_CATEGORIES: readonly EventCategory[] = [
   'natural_disaster',

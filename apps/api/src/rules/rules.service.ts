@@ -1,7 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   AlertRule,
+  AuthUser,
   CreateAlertRuleDto,
   DeleteResponse,
   EventSeverity,
@@ -21,10 +27,13 @@ import { RuleMatcherService } from './rule-matcher.service';
 interface AlertRuleRow {
   id: string;
   user_id: string;
+  user_name?: string | null;
+  user_email?: string | null;
   name: string;
   category: RuleCategory;
   min_severity: EventSeverity;
   keywords_json: string;
+  region_filter: string | null;
   metric_field: MetricField | null;
   metric_min_value: number | null;
   cooldown_minutes: number;
@@ -51,7 +60,12 @@ export class RulesService {
 
   listAllRules(): AlertRule[] {
     const rows = this.sqlite.connection
-      .prepare('SELECT * FROM alert_rules ORDER BY created_at DESC')
+      .prepare(
+        `SELECT r.*, u.name as user_name, u.email as user_email
+         FROM alert_rules r
+         LEFT JOIN users u ON u.id = r.user_id
+         ORDER BY r.created_at DESC`,
+      )
       .all() as unknown as AlertRuleRow[];
 
     return rows.map((r) => this.mapRow(r));
@@ -59,7 +73,12 @@ export class RulesService {
 
   getRuleById(id: string): AlertRule {
     const row = this.sqlite.connection
-      .prepare('SELECT * FROM alert_rules WHERE id = ?')
+      .prepare(
+        `SELECT r.*, u.name as user_name, u.email as user_email
+         FROM alert_rules r
+         LEFT JOIN users u ON u.id = r.user_id
+         WHERE r.id = ?`,
+      )
       .get(id) as unknown as AlertRuleRow | undefined;
 
     if (!row) {
@@ -69,7 +88,7 @@ export class RulesService {
   }
 
   createRule(dto: CreateAlertRuleDto, userId = DEFAULT_DEMO_USER_ID): AlertRule {
-    this.validateRulePayload(dto);
+    this.validateRulePayload(dto, userId);
 
     const id = randomUUID();
     const now = new Date().toISOString();
@@ -78,10 +97,10 @@ export class RulesService {
     this.sqlite.connection
       .prepare(
         `INSERT INTO alert_rules (
-          id, user_id, name, category, min_severity, keywords_json,
+          id, user_id, name, category, min_severity, keywords_json, region_filter,
           metric_field, metric_min_value, cooldown_minutes, channel_ids_json,
           is_active, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -90,6 +109,7 @@ export class RulesService {
         p.category,
         p.minSeverity,
         p.keywordsJson,
+        p.regionFilter,
         p.metricField,
         p.metricMinValue,
         p.cooldownMinutes,
@@ -102,13 +122,18 @@ export class RulesService {
     return this.getRuleById(id);
   }
 
-  updateRule(id: string, dto: UpdateAlertRuleDto): AlertRule {
+  updateRule(id: string, dto: UpdateAlertRuleDto, actor?: AuthUser): AlertRule {
     const existing = this.getRuleById(id);
+    if (actor && actor.role !== 'admin' && existing.userId !== actor.id) {
+      throw new ForbiddenException('You can only modify your own alert rules.');
+    }
+
     const merged: CreateAlertRuleDto = {
       name: dto.name ?? existing.name,
       category: dto.category ?? existing.category,
       minSeverity: dto.minSeverity ?? existing.minSeverity,
       keywords: dto.keywords ?? existing.keywords,
+      regionFilter: dto.regionFilter !== undefined ? dto.regionFilter : existing.regionFilter,
       metricField: dto.metricField !== undefined ? dto.metricField : existing.metricField,
       metricMinValue:
         dto.metricMinValue !== undefined ? dto.metricMinValue : existing.metricMinValue,
@@ -117,7 +142,7 @@ export class RulesService {
       isActive: dto.isActive ?? existing.isActive,
     };
 
-    this.validateRulePayload(merged);
+    this.validateRulePayload(merged, existing.userId);
 
     const now = new Date().toISOString();
     const p = this.prepareRuleParams(merged);
@@ -125,7 +150,7 @@ export class RulesService {
     this.sqlite.connection
       .prepare(
         `UPDATE alert_rules
-         SET name = ?, category = ?, min_severity = ?, keywords_json = ?,
+         SET name = ?, category = ?, min_severity = ?, keywords_json = ?, region_filter = ?,
              metric_field = ?, metric_min_value = ?, cooldown_minutes = ?,
              channel_ids_json = ?, is_active = ?, updated_at = ?
          WHERE id = ?`,
@@ -135,6 +160,7 @@ export class RulesService {
         p.category,
         p.minSeverity,
         p.keywordsJson,
+        p.regionFilter,
         p.metricField,
         p.metricMinValue,
         p.cooldownMinutes,
@@ -147,8 +173,11 @@ export class RulesService {
     return this.getRuleById(id);
   }
 
-  deleteRule(id: string): DeleteResponse {
-    this.getRuleById(id);
+  deleteRule(id: string, actor?: AuthUser): DeleteResponse {
+    const existing = this.getRuleById(id);
+    if (actor && actor.role !== 'admin' && existing.userId !== actor.id) {
+      throw new ForbiddenException('You can only delete your own alert rules.');
+    }
     this.sqlite.connection.prepare('DELETE FROM alert_rules WHERE id = ?').run(id);
     return { deleted: true };
   }
@@ -174,6 +203,7 @@ export class RulesService {
             category: dto.category,
             minSeverity: dto.minSeverity,
             keywords: dto.keywords ?? [],
+            regionFilter: dto.regionFilter ?? null,
             metricField: dto.metricField ?? null,
             metricMinValue: dto.metricMinValue ?? null,
             isActive: true,
@@ -192,7 +222,7 @@ export class RulesService {
     };
   }
 
-  private validateRulePayload(dto: CreateAlertRuleDto): void {
+  private validateRulePayload(dto: CreateAlertRuleDto, ownerUserId?: string): void {
     const errors: Record<string, string> = {};
     if (!dto.name || !dto.name.trim()) {
       errors.name = 'Rule name is required.';
@@ -208,9 +238,13 @@ export class RulesService {
     } else {
       const uniqueIds = Array.from(new Set(dto.channelIds));
       const placeholders = uniqueIds.map(() => '?').join(', ');
-      const existingRows = this.sqlite.connection
-        .prepare(`SELECT id FROM user_channels WHERE id IN (${placeholders})`)
-        .all(...uniqueIds) as Array<{ id: string }>;
+      const existingRows = ownerUserId
+        ? (this.sqlite.connection
+            .prepare(`SELECT id FROM user_channels WHERE user_id = ? AND id IN (${placeholders})`)
+            .all(ownerUserId, ...uniqueIds) as Array<{ id: string }>)
+        : (this.sqlite.connection
+            .prepare(`SELECT id FROM user_channels WHERE id IN (${placeholders})`)
+            .all(...uniqueIds) as Array<{ id: string }>);
       if (existingRows.length !== uniqueIds.length) {
         errors.channelIds = 'One or more selected notification channels do not exist.';
       }
@@ -228,11 +262,13 @@ export class RulesService {
   }
 
   private prepareRuleParams(dto: CreateAlertRuleDto) {
+    const cleanedRegion = dto.regionFilter?.trim() || null;
     return {
       name: dto.name.trim(),
       category: dto.category,
       minSeverity: dto.minSeverity,
       keywordsJson: JSON.stringify(this.normalizeKeywords(dto.keywords ?? [])),
+      regionFilter: cleanedRegion,
       metricField: dto.metricField ?? null,
       metricMinValue: dto.metricField ? (dto.metricMinValue ?? null) : null,
       cooldownMinutes: Math.max(0, Math.min(1440, Math.round(dto.cooldownMinutes ?? 15))),
@@ -255,10 +291,13 @@ export class RulesService {
     return {
       id: row.id,
       userId: row.user_id,
+      userName: row.user_name ?? undefined,
+      userEmail: row.user_email ?? undefined,
       name: row.name,
       category: row.category,
       minSeverity: row.min_severity,
       keywords: JSON.parse(row.keywords_json) as string[],
+      regionFilter: row.region_filter ?? null,
       metricField: row.metric_field,
       metricMinValue: row.metric_min_value,
       cooldownMinutes: row.cooldown_minutes,

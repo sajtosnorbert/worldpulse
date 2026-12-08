@@ -1,9 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminOverview, SimulateEventDto } from '@world-alert/shared';
+import type {
+  AdminOverview,
+  LiveSourceKey,
+  SimulateEventDto,
+  UpdateAutoPollDto,
+} from '@world-alert/shared';
 import { ChannelRegistryService } from '../channels/channel-registry.service';
 import { SqliteService } from '../database/sqlite.service';
 import { DeliveriesService } from '../deliveries/deliveries.service';
 import { EventsService } from '../events/events.service';
+import { RealtimeService } from '../events/realtime.service';
 import { RulesService } from '../rules/rules.service';
 
 @Injectable()
@@ -14,6 +20,7 @@ export class AdminService {
     private readonly deliveriesService: DeliveriesService,
     private readonly eventsService: EventsService,
     private readonly rulesService: RulesService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   getOverview(): AdminOverview {
@@ -47,16 +54,34 @@ export class AdminService {
         successRate,
       },
       channelSettings: this.channelRegistry.listChannelTypes(),
-      recentSourceRuns: this.eventsService.listSourceRuns(10),
+      recentSourceRuns: this.eventsService.listSourceRuns(12),
+      autoPoll: this.eventsService.getAutoPollStatus(),
     };
   }
 
   toggleGlobalChannel(channelType: string, globallyEnabled: boolean) {
-    return this.channelRegistry.setGloballyEnabled(channelType, globallyEnabled);
+    const updated = this.channelRegistry.setGloballyEnabled(channelType, globallyEnabled);
+    this.realtime.emit(
+      'channel_toggled',
+      `${channelType} ${globallyEnabled ? 'enabled' : 'halted'}`,
+    );
+    return updated;
   }
 
   pollUsgs() {
     return this.eventsService.pollUsgsFeed();
+  }
+
+  pollSource(source: LiveSourceKey) {
+    return this.eventsService.pollSource(source);
+  }
+
+  pollAllSources() {
+    return this.eventsService.pollAllSources();
+  }
+
+  updateAutoPoll(dto: UpdateAutoPollDto) {
+    return this.eventsService.updateAutoPoll(dto.enabled, dto.intervalSeconds);
   }
 
   simulateEvent(dto: SimulateEventDto) {
@@ -67,11 +92,30 @@ export class AdminService {
     return this.deliveriesService.listDeliveries({ status, channelType, limit: 150 });
   }
 
-  retryDelivery(id: string) {
-    return this.deliveriesService.retryDelivery(id);
+  async retryDelivery(id: string) {
+    const updated = await this.deliveriesService.retryDelivery(id);
+    this.realtime.emit('delivery_updated', `Retry ${updated.status}`);
+    return updated;
+  }
+
+  async retryAllFailed() {
+    const summary = await this.deliveriesService.retryAllFailed();
+    if (summary.attempted > 0) {
+      this.realtime.emit(
+        'delivery_updated',
+        `Bulk retry: ${summary.succeeded}/${summary.attempted} succeeded`,
+      );
+    }
+    return summary;
   }
 
   listAllRules() {
     return this.rulesService.listAllRules();
+  }
+
+  toggleRuleAsAdmin(ruleId: string, isActive: boolean) {
+    const updated = this.rulesService.updateRule(ruleId, { isActive });
+    this.realtime.emit('rule_updated', `Admin ${isActive ? 'enabled' : 'paused'} "${updated.name}"`);
+    return updated;
   }
 }

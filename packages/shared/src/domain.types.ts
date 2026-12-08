@@ -3,6 +3,28 @@ export type RuleCategory = EventCategory | 'all';
 export type EventSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type DeliveryStatus = 'sent' | 'failed' | 'suppressed';
 export type MetricField = 'magnitude' | 'percentChange';
+export type UserRole = 'user' | 'admin';
+export type LiveSourceKey = 'usgs_earthquake' | 'bbc_world_news' | 'coingecko_markets';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  title: string;
+  role: UserRole;
+  initials: string;
+}
+
+export interface DemoAccountHint extends AuthUser {
+  password: string;
+}
+
+export interface ChannelHealthSummary {
+  lastSentAt: string | null;
+  sentCount: number;
+  failedCount: number;
+  activeRuleCount: number;
+}
 
 export interface EventMetrics {
   magnitude?: number;
@@ -63,6 +85,7 @@ export interface UserChannel {
   label: string;
   config: Record<string, unknown>;
   isActive: boolean;
+  health?: ChannelHealthSummary;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,10 +93,13 @@ export interface UserChannel {
 export interface AlertRule {
   id: string;
   userId: string;
+  userName?: string;
+  userEmail?: string;
   name: string;
   category: RuleCategory;
   minSeverity: EventSeverity;
   keywords: string[];
+  regionFilter: string | null;
   metricField: MetricField | null;
   metricMinValue: number | null;
   cooldownMinutes: number;
@@ -109,6 +135,27 @@ export interface DeliveryRecord {
   createdAt: string;
   updatedAt: string;
   sentAt: string | null;
+  readAt?: string | null;
+}
+
+export interface LiveSourceDescriptor {
+  key: LiveSourceKey;
+  label: string;
+  category: EventCategory;
+  description: string;
+}
+
+export interface AutoPollStatus {
+  enabled: boolean;
+  intervalSeconds: number;
+  lastRunAt: string | null;
+  sources: LiveSourceDescriptor[];
+}
+
+export interface RealtimeUpdateEvent {
+  type: 'event_ingested' | 'delivery_updated' | 'channel_toggled' | 'rule_updated' | 'source_polled' | 'heartbeat';
+  timestamp: string;
+  summary?: string;
 }
 
 export interface SourceRunRecord {

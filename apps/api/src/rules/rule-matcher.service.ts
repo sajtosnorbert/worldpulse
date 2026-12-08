@@ -8,7 +8,7 @@ import {
 
 export type RuleMatcherInput = Pick<
   AlertRule,
-  'category' | 'minSeverity' | 'keywords' | 'metricField' | 'metricMinValue' | 'isActive'
+  'category' | 'minSeverity' | 'keywords' | 'regionFilter' | 'metricField' | 'metricMinValue' | 'isActive'
 >;
 
 @Injectable()
@@ -72,6 +72,21 @@ export class RuleMatcherService {
         };
       }
       reasons.push(`Matched keyword(s): ${matchedKeywords.join(', ')}`);
+    }
+
+    // 3b. Optional region / geo filter (case-insensitive substring match against region, title, tags)
+    const regionTerm = rule.regionFilter?.trim().toLowerCase() ?? '';
+    if (regionTerm.length > 0) {
+      const geoSearchable = [event.region, event.title, ...(event.tags ?? [])]
+        .join(' ')
+        .toLowerCase();
+      if (!geoSearchable.includes(regionTerm)) {
+        return {
+          matched: false,
+          reasons: [`Region "${event.region}" does not match filter "${rule.regionFilter?.trim()}"`],
+        };
+      }
+      reasons.push(`Region matches "${rule.regionFilter?.trim()}"`);
     }
 
     // 4. Optional numeric metric threshold (uses absolute value for percentChange so -6.2% matches >= 4%)

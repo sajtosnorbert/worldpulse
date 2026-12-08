@@ -2,10 +2,47 @@ import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@ne
 import { DatabaseSync } from 'node:sqlite';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, scryptSync } from 'node:crypto';
+import type { DemoAccountHint } from '@world-alert/shared';
 
 export const DEFAULT_DEMO_USER_ID = 'user-demo-1';
+export const MAYA_DEMO_USER_ID = 'user-demo-2';
+export const ADMIN_DEMO_USER_ID = 'user-admin-1';
 export const SQLITE_DB_PATH = Symbol('SQLITE_DB_PATH');
+
+export const DEMO_ACCOUNTS: readonly DemoAccountHint[] = [
+  {
+    id: DEFAULT_DEMO_USER_ID,
+    email: 'alex@worldpulse.dev',
+    password: 'demo1234',
+    name: 'Alex Rivera',
+    title: 'Risk & Seismic Analyst',
+    role: 'user',
+    initials: 'AR',
+  },
+  {
+    id: MAYA_DEMO_USER_ID,
+    email: 'maya@worldpulse.dev',
+    password: 'demo1234',
+    name: 'Maya Chen',
+    title: 'Markets & Macro Desk',
+    role: 'user',
+    initials: 'MC',
+  },
+  {
+    id: ADMIN_DEMO_USER_ID,
+    email: 'admin@worldpulse.dev',
+    password: 'admin1234',
+    name: 'Ops Admin',
+    title: 'Platform Operations',
+    role: 'admin',
+    initials: 'OP',
+  },
+] as const;
+
+export function hashDemoPassword(password: string, salt: string): string {
+  return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`;
+}
 
 @Injectable()
 export class SqliteService implements OnModuleInit, OnModuleDestroy {
@@ -52,6 +89,24 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
 
   private createSchema(): void {
     this.db.exec(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        name TEXT NOT NULL,
+        title TEXT NOT NULL,
+        role TEXT NOT NULL,
+        initials TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+      );
+
       CREATE TABLE IF NOT EXISTS world_events (
         id TEXT PRIMARY KEY,
         source TEXT NOT NULL,
@@ -87,6 +142,7 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
         category TEXT NOT NULL,
         min_severity TEXT NOT NULL,
         keywords_json TEXT NOT NULL DEFAULT '[]',
+        region_filter TEXT,
         metric_field TEXT,
         metric_min_value REAL,
         cooldown_minutes INTEGER NOT NULL DEFAULT 15,
@@ -110,6 +166,7 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         sent_at TEXT,
+        read_at TEXT,
         UNIQUE(rule_id, event_id, user_channel_id),
         FOREIGN KEY(rule_id) REFERENCES alert_rules(id) ON DELETE CASCADE,
         FOREIGN KEY(event_id) REFERENCES world_events(id) ON DELETE CASCADE,
@@ -138,10 +195,39 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
       CREATE INDEX IF NOT EXISTS idx_deliveries_created_at ON deliveries(created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_deliveries_rule_channel_sent ON deliveries(rule_id, user_channel_id, status, sent_at DESC);
     `);
+
+    // Safe additive migrations for existing SQLite files created before v2 columns
+    this.ensureColumn('alert_rules', 'region_filter', 'TEXT');
+    this.ensureColumn('deliveries', 'read_at', 'TEXT');
+  }
+
+  private ensureColumn(table: string, column: string, definition: string): void {
+    const cols = this.db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === column)) {
+      this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+    }
   }
 
   private seedDefaultsIfEmpty(): void {
     const now = new Date().toISOString();
+
+    // Ensure demo users exist (even on in-memory test databases)
+    const upsertUser = this.db.prepare(`
+      INSERT OR IGNORE INTO users (id, email, password_hash, name, title, role, initials, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const acc of DEMO_ACCOUNTS) {
+      upsertUser.run(
+        acc.id,
+        acc.email,
+        hashDemoPassword(acc.password, acc.id),
+        acc.name,
+        acc.title,
+        acc.role,
+        acc.initials,
+        now,
+      );
+    }
 
     // Ensure global kill-switch rows exist for built-in channel types
     const upsertSetting = this.db.prepare(`
@@ -158,12 +244,23 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
     }
 
     const existingChannels = this.db
-      .prepare('SELECT COUNT(*) as count FROM user_channels')
-      .get() as { count: number };
+      .prepare('SELECT COUNT(*) as count FROM user_channels WHERE user_id = ?')
+      .get(DEFAULT_DEMO_USER_ID) as { count: number };
 
-    if (existingChannels.count > 0) {
-      return;
+    if (existingChannels.count === 0) {
+      this.seedAlexWorkspace(now);
     }
+
+    const existingMayaChannels = this.db
+      .prepare('SELECT COUNT(*) as count FROM user_channels WHERE user_id = ?')
+      .get(MAYA_DEMO_USER_ID) as { count: number };
+
+    if (existingMayaChannels.count === 0) {
+      this.seedMayaWorkspace(now);
+    }
+  }
+
+  private seedAlexWorkspace(now: string): void {
 
     const emailChannelId = 'ch-email-primary';
     const slackChannelId = 'ch-slack-ops';
@@ -498,5 +595,145 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
       minsAgo(27),
       minsAgo(27),
     );
+  }
+
+  private seedMayaWorkspace(now: string): void {
+    const mayaEmailId = 'ch-maya-email';
+    const mayaSlackId = 'ch-maya-slack';
+
+    const insertChannel = this.db.prepare(`
+      INSERT OR IGNORE INTO user_channels (id, user_id, channel_type, label, config_json, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+    `);
+
+    insertChannel.run(
+      mayaEmailId,
+      MAYA_DEMO_USER_ID,
+      'email',
+      'Maya Chen — Markets Desk Email',
+      JSON.stringify({
+        recipientEmail: 'maya.chen@markets-desk.io',
+        deliveryMode: 'sandbox',
+        includeRawMetrics: true,
+        simulateFailure: false,
+      }),
+      now,
+      now,
+    );
+
+    insertChannel.run(
+      mayaSlackId,
+      MAYA_DEMO_USER_ID,
+      'slack',
+      '#markets-desk Slack Alerts',
+      JSON.stringify({
+        channelName: '#markets-desk',
+        webhookUrl: 'https://hooks.slack.com/services/T00000000/B00000001/MAYA_SANDBOX_TOKEN',
+        deliveryMode: 'sandbox',
+        mentionChannel: true,
+        simulateFailure: false,
+      }),
+      now,
+      now,
+    );
+
+    const insertRule = this.db.prepare(`
+      INSERT OR IGNORE INTO alert_rules (
+        id, user_id, name, category, min_severity, keywords_json, region_filter,
+        metric_field, metric_min_value, cooldown_minutes, channel_ids_json,
+        is_active, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const mayaCryptoRuleId = 'rule-maya-crypto-fx';
+    const mayaMacroRuleId = 'rule-maya-macro-news';
+
+    insertRule.run(
+      mayaCryptoRuleId,
+      MAYA_DEMO_USER_ID,
+      'Crypto & Equities Volatility (±3%+)',
+      'market_movement',
+      'medium',
+      JSON.stringify(['BTC', 'ETH', 'SOL', 'NVDA', 'S&P']),
+      null,
+      'percentChange',
+      3.0,
+      10,
+      JSON.stringify([mayaSlackId, mayaEmailId]),
+      1,
+      now,
+      now,
+    );
+
+    insertRule.run(
+      mayaMacroRuleId,
+      MAYA_DEMO_USER_ID,
+      'EMEA & Global Macro Breaking News',
+      'breaking_news',
+      'high',
+      JSON.stringify(['rate', 'sanctions', 'outage', 'central bank', 'tariff']),
+      'EMEA',
+      null,
+      null,
+      20,
+      JSON.stringify([mayaEmailId]),
+      1,
+      now,
+      now,
+    );
+
+    const existingEvent = this.db
+      .prepare('SELECT id FROM world_events WHERE id = ?')
+      .get('evt-seed-market-1') as { id: string } | undefined;
+
+    if (existingEvent) {
+      const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO deliveries (
+            id, rule_id, event_id, user_channel_id, channel_type, status,
+            attempt_count, last_error, suppression_reason, rendered_payload_json,
+            created_at, updated_at, sent_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          'del-maya-seed-1',
+          mayaCryptoRuleId,
+          existingEvent.id,
+          mayaSlackId,
+          'slack',
+          'sent',
+          1,
+          null,
+          null,
+          JSON.stringify({
+            format: 'slack_blocks',
+            previewText: 'HIGH: NVDA drops -6.2% following semiconductor export restriction headlines',
+            payload: {
+              channel: '#markets-desk',
+              username: 'WorldPulse Alerts',
+              blocks: [
+                {
+                  type: 'header',
+                  text: {
+                    type: 'plain_text',
+                    text: 'HIGH | NVDA drops -6.2% following semiconductor export restriction headlines',
+                  },
+                },
+                {
+                  type: 'context',
+                  elements: [
+                    { type: 'mrkdwn', text: '*Rule:* Crypto & Equities Volatility (±3%+)' },
+                    { type: 'mrkdwn', text: '*Metric:* NVDA -6.2%' },
+                  ],
+                },
+              ],
+            },
+          }),
+          minsAgo(45),
+          minsAgo(45),
+          minsAgo(45),
+        );
+    }
   }
 }

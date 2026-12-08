@@ -42,6 +42,7 @@ describe('RuleMatcherService', () => {
         category: 'natural_disaster',
         minSeverity: 'medium',
         keywords: [],
+        regionFilter: null,
         metricField: 'magnitude',
         metricMinValue: 5.5,
         isActive: true,
@@ -58,6 +59,7 @@ describe('RuleMatcherService', () => {
       category: 'all' as const,
       minSeverity: 'low' as const,
       keywords: [],
+      regionFilter: null,
       metricField: null,
       metricMinValue: null,
       isActive: false,
@@ -73,6 +75,7 @@ describe('RuleMatcherService', () => {
         category: 'market_movement',
         minSeverity: 'medium',
         keywords: ['nvda', 'fed'],
+        regionFilter: null,
         metricField: 'percentChange',
         metricMinValue: 4.0,
         isActive: true,
@@ -90,6 +93,7 @@ describe('RuleMatcherService', () => {
         category: 'natural_disaster',
         minSeverity: 'critical',
         keywords: [],
+        regionFilter: null,
         metricField: null,
         metricMinValue: null,
         isActive: true,
@@ -106,6 +110,7 @@ describe('RuleMatcherService', () => {
         category: 'all',
         minSeverity: 'low',
         keywords: [],
+        regionFilter: null,
         metricField: 'magnitude',
         metricMinValue: 4.0,
         isActive: true,
@@ -114,5 +119,23 @@ describe('RuleMatcherService', () => {
     );
 
     expect(result.matched).toBe(false);
+  });
+
+  it('matches and filters events by optional regionFilter (case-insensitive)', () => {
+    const base = {
+      category: 'natural_disaster' as const,
+      minSeverity: 'medium' as const,
+      keywords: [],
+      metricField: null,
+      metricMinValue: null,
+      isActive: true,
+    };
+
+    const japanMatch = matcher.evaluate({ ...base, regionFilter: 'japan' }, quakeEvent);
+    expect(japanMatch.matched).toBe(true);
+    expect(japanMatch.reasons.some((r) => r.includes('Region matches'))).toBe(true);
+
+    const europeMiss = matcher.evaluate({ ...base, regionFilter: 'Europe' }, quakeEvent);
+    expect(europeMiss.matched).toBe(false);
   });
 });

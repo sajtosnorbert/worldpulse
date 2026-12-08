@@ -1,4 +1,6 @@
 import type {
+  AuthUser,
+  AutoPollStatus,
   ChannelTypeWithStatus,
   DeliveryRecord,
   EventCategory,
@@ -9,6 +11,16 @@ import type {
   SourceRunRecord,
   WorldEvent,
 } from './domain.types';
+
+export interface LoginRequestDto {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}
 
 export interface CreateUserChannelDto {
   channelType: string;
@@ -28,6 +40,7 @@ export interface CreateAlertRuleDto {
   category: RuleCategory;
   minSeverity: EventSeverity;
   keywords?: string[];
+  regionFilter?: string | null;
   metricField?: MetricField | null;
   metricMinValue?: number | null;
   cooldownMinutes?: number;
@@ -41,6 +54,7 @@ export interface RulePreviewRequestDto {
   category: RuleCategory;
   minSeverity: EventSeverity;
   keywords?: string[];
+  regionFilter?: string | null;
   metricField?: MetricField | null;
   metricMinValue?: number | null;
 }
@@ -75,10 +89,33 @@ export interface SimulateEventResponse {
   deliveries: DeliveryRecord[];
 }
 
-export interface PollUsgsResponse {
+export interface PollSourceResponse {
   run: SourceRunRecord;
   insertedEvents: WorldEvent[];
   deliveriesTriggered: number;
+}
+
+export type PollUsgsResponse = PollSourceResponse;
+
+export interface PollAllSourcesResponse {
+  results: PollSourceResponse[];
+  totalInserted: number;
+  totalDeliveries: number;
+}
+
+export interface UpdateAutoPollDto {
+  enabled: boolean;
+  intervalSeconds?: number;
+}
+
+export interface RetryAllResponse {
+  attempted: number;
+  succeeded: number;
+  failed: number;
+}
+
+export interface MarkReadResponse {
+  updated: number;
 }
 
 export interface AdminOverview {
@@ -94,6 +131,7 @@ export interface AdminOverview {
   };
   channelSettings: ChannelTypeWithStatus[];
   recentSourceRuns: SourceRunRecord[];
+  autoPoll: AutoPollStatus;
 }
 
 export interface DeleteResponse {

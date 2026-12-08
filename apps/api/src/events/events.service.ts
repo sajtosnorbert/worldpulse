@@ -1,8 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
+  AutoPollStatus,
   DeliveryRecord,
-  PollUsgsResponse,
+  LiveSourceDescriptor,
+  LiveSourceKey,
+  PollAllSourcesResponse,
+  PollSourceResponse,
   SimulateEventDto,
   SimulateEventResponse,
   SourceRunRecord,
@@ -16,15 +20,90 @@ import {
 } from '../database/row-mappers';
 import { SqliteService } from '../database/sqlite.service';
 import { DeliveriesService } from '../deliveries/deliveries.service';
+import { BbcNewsSourceService } from './bbc-news-source.service';
+import { MarketsSourceService } from './markets-source.service';
+import { RealtimeService } from './realtime.service';
 import { NormalizedIncomingEvent, UsgsSourceService } from './usgs-source.service';
 
+export const LIVE_SOURCE_DESCRIPTORS: readonly LiveSourceDescriptor[] = [
+  {
+    key: 'usgs_earthquake',
+    label: 'USGS Seismic Feed',
+    category: 'natural_disaster',
+    description: 'Live global M4.5+ earthquakes (GeoJSON, keyless).',
+  },
+  {
+    key: 'bbc_world_news',
+    label: 'BBC World News RSS',
+    category: 'breaking_news',
+    description: 'Live global breaking headlines with crisis keyword triage (RSS XML, keyless).',
+  },
+  {
+    key: 'coingecko_markets',
+    label: 'Global Markets Snapshot',
+    category: 'market_movement',
+    description: 'Live 24h crypto/asset volatility moves via CoinGecko with Binance fallback (keyless).',
+  },
+] as const;
+
 @Injectable()
-export class EventsService {
+export class EventsService implements OnModuleDestroy {
+  private autoPollEnabled = false;
+  private autoPollIntervalSeconds = 120;
+  private autoPollLastRunAt: string | null = null;
+  private autoPollTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     private readonly sqlite: SqliteService,
     private readonly usgsSource: UsgsSourceService,
+    private readonly bbcNewsSource: BbcNewsSourceService,
+    private readonly marketsSource: MarketsSourceService,
     private readonly deliveriesService: DeliveriesService,
+    private readonly realtime: RealtimeService,
   ) {}
+
+  onModuleDestroy(): void {
+    this.stopAutoPollTimer();
+  }
+
+  getAutoPollStatus(): AutoPollStatus {
+    return {
+      enabled: this.autoPollEnabled,
+      intervalSeconds: this.autoPollIntervalSeconds,
+      lastRunAt: this.autoPollLastRunAt,
+      sources: [...LIVE_SOURCE_DESCRIPTORS],
+    };
+  }
+
+  updateAutoPoll(enabled: boolean, intervalSeconds?: number): AutoPollStatus {
+    if (intervalSeconds !== undefined && !Number.isNaN(Number(intervalSeconds))) {
+      this.autoPollIntervalSeconds = Math.max(30, Math.min(900, Math.round(intervalSeconds)));
+    }
+    this.autoPollEnabled = enabled;
+    this.stopAutoPollTimer();
+
+    if (this.autoPollEnabled) {
+      this.autoPollTimer = setInterval(() => {
+        void this.pollAllSources().catch(() => {
+          // Individual source failures are recorded in source_runs
+        });
+      }, this.autoPollIntervalSeconds * 1000);
+      this.autoPollTimer.unref?.();
+    }
+
+    this.realtime.emit(
+      'source_polled',
+      `Auto-polling ${this.autoPollEnabled ? `enabled (${this.autoPollIntervalSeconds}s)` : 'paused'}`,
+    );
+    return this.getAutoPollStatus();
+  }
+
+  private stopAutoPollTimer(): void {
+    if (this.autoPollTimer) {
+      clearInterval(this.autoPollTimer);
+      this.autoPollTimer = null;
+    }
+  }
 
   listEvents(filters?: { category?: string; severity?: string; limit?: number }): WorldEvent[] {
     const clauses: string[] = [];
@@ -52,6 +131,7 @@ export class EventsService {
 
   async ingestEvent(
     incoming: NormalizedIncomingEvent,
+    options?: { silentRealtime?: boolean },
   ): Promise<{ inserted: boolean; event: WorldEvent; deliveries: DeliveryRecord[] }> {
     const existing = this.sqlite.connection
       .prepare('SELECT * FROM world_events WHERE source = ? AND external_id = ?')
@@ -104,6 +184,9 @@ export class EventsService {
     };
 
     const deliveries = await this.deliveriesService.processEventForAllRules(created);
+    if (!options?.silentRealtime) {
+      this.realtime.emit('event_ingested', created.title);
+    }
     return { inserted: true, event: created, deliveries };
   }
 
@@ -125,17 +208,21 @@ export class EventsService {
     });
   }
 
-  async pollUsgsFeed(): Promise<PollUsgsResponse> {
+  async pollUsgsFeed(): Promise<PollSourceResponse> {
+    return this.pollSource('usgs_earthquake');
+  }
+
+  async pollSource(sourceKey: LiveSourceKey): Promise<PollSourceResponse> {
     const runId = randomUUID();
     const startedAt = new Date().toISOString();
 
     try {
-      const incomingEvents = await this.usgsSource.fetchLatestEvents();
+      const incomingEvents = await this.fetchBySource(sourceKey);
       const insertedEvents: WorldEvent[] = [];
       let deliveriesTriggered = 0;
 
       for (const incoming of incomingEvents) {
-        const res = await this.ingestEvent(incoming);
+        const res = await this.ingestEvent(incoming, { silentRealtime: true });
         if (res.inserted) {
           insertedEvents.push(res.event);
           deliveriesTriggered += res.deliveries.length;
@@ -143,9 +230,11 @@ export class EventsService {
       }
 
       const finishedAt = new Date().toISOString();
+      this.autoPollLastRunAt = finishedAt;
+
       this.recordSourceRun({
         id: runId,
-        sourceName: 'usgs_earthquake',
+        sourceName: sourceKey,
         status: 'success',
         fetchedCount: incomingEvents.length,
         insertedCount: insertedEvents.length,
@@ -155,6 +244,11 @@ export class EventsService {
         finishedAt,
       });
 
+      this.realtime.emit(
+        'source_polled',
+        `${sourceKey}: +${insertedEvents.length} new, ${deliveriesTriggered} alerts`,
+      );
+
       return {
         run: this.getSourceRun(runId),
         insertedEvents,
@@ -162,10 +256,10 @@ export class EventsService {
       };
     } catch (err) {
       const finishedAt = new Date().toISOString();
-      const message = err instanceof Error ? err.message : 'Unknown USGS polling error';
+      const message = err instanceof Error ? err.message : `Unknown ${sourceKey} polling error`;
       this.recordSourceRun({
         id: runId,
-        sourceName: 'usgs_earthquake',
+        sourceName: sourceKey,
         status: 'failed',
         fetchedCount: 0,
         insertedCount: 0,
@@ -175,6 +269,35 @@ export class EventsService {
         finishedAt,
       });
       throw err;
+    }
+  }
+
+  async pollAllSources(): Promise<PollAllSourcesResponse> {
+    const keys: LiveSourceKey[] = ['usgs_earthquake', 'bbc_world_news', 'coingecko_markets'];
+    const settled = await Promise.allSettled(keys.map((k) => this.pollSource(k)));
+    const results: PollSourceResponse[] = [];
+    let totalInserted = 0;
+    let totalDeliveries = 0;
+
+    for (const item of settled) {
+      if (item.status === 'fulfilled') {
+        results.push(item.value);
+        totalInserted += item.value.insertedEvents.length;
+        totalDeliveries += item.value.deliveriesTriggered;
+      }
+    }
+
+    return { results, totalInserted, totalDeliveries };
+  }
+
+  private fetchBySource(sourceKey: LiveSourceKey): Promise<NormalizedIncomingEvent[]> {
+    switch (sourceKey) {
+      case 'usgs_earthquake':
+        return this.usgsSource.fetchLatestEvents();
+      case 'bbc_world_news':
+        return this.bbcNewsSource.fetchLatestEvents();
+      case 'coingecko_markets':
+        return this.marketsSource.fetchLatestEvents();
     }
   }
 

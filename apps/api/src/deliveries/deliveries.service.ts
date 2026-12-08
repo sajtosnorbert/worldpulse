@@ -50,6 +50,7 @@ interface DeliveryJoinedRow {
   created_at: string;
   updated_at: string;
   sent_at: string | null;
+  read_at: string | null;
 }
 
 @Injectable()
@@ -264,13 +265,71 @@ export class DeliveriesService {
     return rows.map((row) => this.mapRow(row));
   }
 
-  listUserInbox(status?: string, channelType?: string): DeliveryRecord[] {
+  listUserInbox(userId = DEFAULT_DEMO_USER_ID, status?: string, channelType?: string): DeliveryRecord[] {
     return this.listDeliveries({
-      userId: DEFAULT_DEMO_USER_ID,
+      userId,
       status,
       channelType,
       limit: 100,
     });
+  }
+
+  markRead(deliveryId: string, userId: string): DeliveryRecord {
+    const existing = this.getDeliveryById(deliveryId);
+    const ruleOwner = this.sqlite.connection
+      .prepare('SELECT user_id FROM alert_rules WHERE id = ?')
+      .get(existing.ruleId) as { user_id: string } | undefined;
+
+    if (ruleOwner && ruleOwner.user_id !== userId) {
+      throw new NotFoundException(`Delivery "${deliveryId}" not found.`);
+    }
+
+    const now = new Date().toISOString();
+    this.sqlite.connection
+      .prepare('UPDATE deliveries SET read_at = COALESCE(read_at, ?), updated_at = ? WHERE id = ?')
+      .run(now, now, deliveryId);
+
+    return this.getDeliveryById(deliveryId);
+  }
+
+  markAllRead(userId: string): { updated: number } {
+    const now = new Date().toISOString();
+    const res = this.sqlite.connection
+      .prepare(
+        `UPDATE deliveries
+         SET read_at = ?, updated_at = ?
+         WHERE read_at IS NULL
+           AND rule_id IN (SELECT id FROM alert_rules WHERE user_id = ?)`,
+      )
+      .run(now, now, userId);
+
+    return { updated: Number(res.changes ?? 0) };
+  }
+
+  async retryAllFailed(): Promise<{ attempted: number; succeeded: number; failed: number }> {
+    const failedRows = this.sqlite.connection
+      .prepare(`SELECT id FROM deliveries WHERE status = 'failed' ORDER BY created_at ASC LIMIT 50`)
+      .all() as Array<{ id: string }>;
+
+    let attempted = 0;
+    let succeeded = 0;
+    let failed = 0;
+
+    for (const row of failedRows) {
+      attempted += 1;
+      try {
+        const res = await this.retryDelivery(row.id);
+        if (res.status === 'sent') {
+          succeeded += 1;
+        } else {
+          failed += 1;
+        }
+      } catch {
+        failed += 1;
+      }
+    }
+
+    return { attempted, succeeded, failed };
   }
 
   getDeliveryById(id: string): DeliveryRecord {
@@ -374,6 +433,7 @@ export class DeliveriesService {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       sentAt: row.sent_at,
+      readAt: row.read_at ?? null,
     };
   }
 }
