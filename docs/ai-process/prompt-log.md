@@ -148,6 +148,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Caught 3 non-obvious integration traps upfront (`CV-020`): (1) `z-select` uses Angular CDK Overlay (`.cdk-overlay-container`), which would render behind native `<dialog>.showModal()` top-layer drawers; (2) `@angular/cdk/overlay-prebuilt.css` was not imported in `styles.css`; (3) `ZardSelectComponent.selectItem` rejects empty string `''` values (requiring a `'none'` sentinel for the optional Metric Filter).
   - Created `AppSlideOverComponent` (CDK-compatible `z-40`/`z-50` drawer with `Esc` guard for open CDK overlays) and migrated `SchemaChannelFormComponent`, `RulesViewComponent`, `ChannelsViewComponent`, and `AdminViewComponent` to Zard UI components throughout.
 
+---
+
+## Prompt #011 — Replacing Custom Dialog/Slide-Over with Zard UI Dialog
+- **Timestamp:** 2026-12-08 11:24 (+01:00)
+- **Phase:** Post-M5 Component Library Standardization
+- **Prompt (verbatim):**
+  > for dialogs, use the zard dialog component
+- **Intent:** Remove custom overlay/slide-over wrapper and standardize all modal dialogs on Zard UI's `<z-dialog>` (`ZardDialogImports`).
+- **AI Output Summary:**
+  - Installed `dialog` via `zard-cli` and verified its declarative `<z-dialog [(zVisible)]>` + CDK Overlay architecture (which natively stacks `<z-select>` overlays above open dialogs and provides FocusTrap + focus restoration + `[z-dialog-close]`).
+  - Migrated all 4 dialogs (Alert Rule Builder, Channel Configurator, Test Delivery Output, Admin Delivery Payload Inspector) to `<z-dialog>` with responsive `sm:max-w-*` widths and sticky header/footer scrolling, and removed the obsolete `slide-over.component.ts`.
+
+
 
 
 

@@ -36,6 +36,7 @@ import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardCheckboxComponent } from '@/shared/components/checkbox';
+import { ZardDialogImports } from '@/shared/components/dialog';
 import { ZardEmptyComponent } from '@/shared/components/empty';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardInputGroupImports } from '@/shared/components/input-group';
@@ -47,7 +48,6 @@ import {
   severityAccentBarClass,
   SeverityBadgeComponent,
 } from '@/shared/ui/severity-badge.component';
-import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
 
 @Component({
   selector: 'app-rules-view',
@@ -58,6 +58,7 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
     NgIcon,
     ZardButtonComponent,
     ZardCheckboxComponent,
+    ZardDialogImports,
     ZardInputComponent,
     ZardInputGroupImports,
     ZardSelectImports,
@@ -65,7 +66,6 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
     ZardAlertComponent,
     ZardEmptyComponent,
     AppBadgeComponent,
-    AppSlideOverComponent,
     SeverityBadgeComponent,
   ],
   viewProviders: [
@@ -304,19 +304,25 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
       }
     </div>
 
-    <!-- CDK-Compatible Slide-Over Rule Builder Drawer -->
-    <app-slide-over
-      [open]="drawerOpen()"
-      [title]="editingRuleId() ? 'Edit Alert Rule' : 'New Alert Rule'"
-      subtitle="Conditions are automatically evaluated against recent events below."
-      titleId="rule-builder-title"
-      (closed)="closeDrawer()"
+    <!-- Zard UI Dialog: Alert Rule Builder -->
+    <z-dialog
+      [(zVisible)]="drawerOpen"
+      (zAfterClose)="formError.set(null)"
+      class="flex max-h-[90dvh] flex-col sm:max-w-2xl"
     >
-      <form
-        id="rule-builder-form"
-        class="space-y-6"
-        (ngSubmit)="saveRule()"
-      >
+      <z-dialog-header>
+        <z-dialog-title>{{ editingRuleId() ? 'Edit Alert Rule' : 'New Alert Rule' }}</z-dialog-title>
+        <z-dialog-description>
+          Conditions are automatically evaluated against recent events below.
+        </z-dialog-description>
+      </z-dialog-header>
+
+      <div class="scrollbar-thin -mx-4 flex-1 overflow-y-auto px-4 py-1">
+        <form
+          id="rule-builder-form"
+          class="space-y-5"
+          (ngSubmit)="saveRule()"
+        >
         @if (formError()) {
           <z-alert zType="destructive" zTitle="Validation Error" [zDescription]="formError()!" />
         }
@@ -597,14 +603,15 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
             }
           }
         </div>
-      </form>
+        </form>
+      </div>
 
-      <div drawer-footer class="flex w-full items-center justify-between gap-3">
+      <z-dialog-footer class="sm:items-center sm:justify-between">
         <span class="text-[11px] text-muted-foreground">
           Dry-run sends no notifications.
         </span>
-        <div class="flex items-center gap-2">
-          <button z-button type="button" zType="outline" zSize="sm" (click)="closeDrawer()">
+        <div class="flex items-center justify-end gap-2">
+          <button z-button type="button" zType="outline" zSize="sm" z-dialog-close>
             Cancel
           </button>
           <button
@@ -617,8 +624,8 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
             {{ editingRuleId() ? 'Save Changes' : 'Create Rule' }}
           </button>
         </div>
-      </div>
-    </app-slide-over>
+      </z-dialog-footer>
+    </z-dialog>
   `,
 })
 export class RulesViewComponent implements OnDestroy {

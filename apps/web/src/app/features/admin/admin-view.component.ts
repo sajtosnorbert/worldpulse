@@ -28,6 +28,7 @@ import type {
 import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardDialogImports } from '@/shared/components/dialog';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardSelectImports } from '@/shared/components/select';
 import { ZardSwitchComponent } from '@/shared/components/switch';
@@ -36,7 +37,6 @@ import { ZardTextareaComponent } from '@/shared/components/textarea';
 import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
-import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
 
 @Component({
   selector: 'app-admin-view',
@@ -46,13 +46,13 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
     FormsModule,
     NgIcon,
     ZardButtonComponent,
+    ZardDialogImports,
     ZardInputComponent,
     ZardSelectImports,
     ZardSwitchComponent,
     ZardTableImports,
     ZardTextareaComponent,
     AppBadgeComponent,
-    AppSlideOverComponent,
     DeliveryStatusBadgeComponent,
     SeverityBadgeComponent,
     NotificationPreviewComponent,
@@ -483,23 +483,26 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
       </section>
     </div>
 
-    <!-- Slide-Over: Delivery Payload Inspector -->
-    <app-slide-over
-      [open]="previewDrawerOpen()"
-      size="sm"
-      title="Delivery Payload"
-      [subtitle]="previewSubtitle()"
-      titleId="admin-preview-title"
-      (closed)="closePreview()"
+    <!-- Zard UI Dialog: Delivery Payload Inspector -->
+    <z-dialog
+      [(zVisible)]="previewDrawerOpen"
+      class="flex max-h-[90dvh] flex-col sm:max-w-xl"
     >
-      <app-notification-preview [rendered]="inspectedDelivery()?.renderedPayload ?? null" />
+      <z-dialog-header>
+        <z-dialog-title>Delivery Payload</z-dialog-title>
+        <z-dialog-description>{{ previewSubtitle() }}</z-dialog-description>
+      </z-dialog-header>
 
-      <div drawer-footer class="flex w-full justify-end">
-        <button z-button type="button" zType="outline" zSize="sm" (click)="closePreview()">
+      <div class="scrollbar-thin -mx-4 flex-1 overflow-y-auto px-4 py-1">
+        <app-notification-preview [rendered]="inspectedDelivery()?.renderedPayload ?? null" />
+      </div>
+
+      <z-dialog-footer>
+        <button z-button type="button" zType="outline" zSize="sm" z-dialog-close>
           Close
         </button>
-      </div>
-    </app-slide-over>
+      </z-dialog-footer>
+    </z-dialog>
   `,
 })
 export class AdminViewComponent {

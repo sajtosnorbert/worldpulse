@@ -26,12 +26,12 @@ import { AlertApiService } from '@/core/services/alert-api.service';
 import { AppStateService } from '@/core/services/app-state.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardDialogImports } from '@/shared/components/dialog';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardSwitchComponent } from '@/shared/components/switch';
 import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.component';
-import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
 
 @Component({
   selector: 'app-channels-view',
@@ -40,11 +40,11 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
     FormsModule,
     NgIcon,
     ZardButtonComponent,
+    ZardDialogImports,
     ZardInputComponent,
     ZardSwitchComponent,
     ZardAlertComponent,
     AppBadgeComponent,
-    AppSlideOverComponent,
     SchemaChannelFormComponent,
     NotificationPreviewComponent,
   ],
@@ -214,56 +214,61 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
       </div>
     </div>
 
-    <!-- CDK-Compatible Slide-Over: Schema-Driven Channel Configurator -->
-    <app-slide-over
-      [open]="configDrawerOpen()"
-      size="sm"
-      [title]="(editingChannelId() ? 'Configure ' : 'Add ') + (activeDescriptor()?.displayName ?? 'Channel')"
-      [subtitle]="activeDescriptor()?.description ?? ''"
-      titleId="channel-modal-title"
-      (closed)="closeModal()"
+    <!-- Zard UI Dialog: Schema-Driven Channel Configurator -->
+    <z-dialog
+      [(zVisible)]="configDrawerOpen"
+      class="flex max-h-[90dvh] flex-col sm:max-w-lg"
     >
-      <form
-        id="channel-config-form"
-        class="space-y-5"
-        (ngSubmit)="saveChannel()"
-      >
-        @if (generalError()) {
-          <z-alert zType="destructive" zTitle="Validation Error" [zDescription]="generalError()!" />
-        }
+      <z-dialog-header>
+        <z-dialog-title>
+          {{ (editingChannelId() ? 'Configure ' : 'Add ') + (activeDescriptor()?.displayName ?? 'Channel') }}
+        </z-dialog-title>
+        <z-dialog-description>{{ activeDescriptor()?.description ?? '' }}</z-dialog-description>
+      </z-dialog-header>
 
-        <div class="space-y-1.5">
-          <label for="channel-label" class="block text-xs font-medium text-foreground">
-            Destination Name <span class="text-rose-500" aria-hidden="true">*</span>
-          </label>
-          <input
-            z-input
-            id="channel-label"
-            name="channelLabel"
-            type="text"
-            required
-            placeholder="e.g. #incident-response or Primary Work Email"
-            [value]="channelLabel()"
-            (input)="channelLabel.set($any($event.target).value)"
-            [attr.aria-invalid]="fieldErrors()['label'] ? 'true' : null"
-          />
-          @if (fieldErrors()['label']) {
-            <p role="alert" class="text-xs font-medium text-rose-500">{{ fieldErrors()['label'] }}</p>
+      <div class="scrollbar-thin -mx-4 flex-1 overflow-y-auto px-4 py-1">
+        <form
+          id="channel-config-form"
+          class="space-y-5"
+          (ngSubmit)="saveChannel()"
+        >
+          @if (generalError()) {
+            <z-alert zType="destructive" zTitle="Validation Error" [zDescription]="generalError()!" />
           }
-        </div>
 
-        @if (activeDescriptor(); as desc) {
-          <app-schema-channel-form
-            [schema]="desc.configSchema"
-            [value]="channelConfig()"
-            [errors]="fieldErrors()"
-            (valueChange)="channelConfig.set($event)"
-          />
-        }
-      </form>
+          <div class="space-y-1.5">
+            <label for="channel-label" class="block text-xs font-medium text-foreground">
+              Destination Name <span class="text-rose-500" aria-hidden="true">*</span>
+            </label>
+            <input
+              z-input
+              id="channel-label"
+              name="channelLabel"
+              type="text"
+              required
+              placeholder="e.g. #incident-response or Primary Work Email"
+              [value]="channelLabel()"
+              (input)="channelLabel.set($any($event.target).value)"
+              [attr.aria-invalid]="fieldErrors()['label'] ? 'true' : null"
+            />
+            @if (fieldErrors()['label']) {
+              <p role="alert" class="text-xs font-medium text-rose-500">{{ fieldErrors()['label'] }}</p>
+            }
+          </div>
 
-      <div drawer-footer class="flex w-full items-center justify-end gap-2">
-        <button z-button type="button" zType="outline" zSize="sm" (click)="closeModal()">
+          @if (activeDescriptor(); as desc) {
+            <app-schema-channel-form
+              [schema]="desc.configSchema"
+              [value]="channelConfig()"
+              [errors]="fieldErrors()"
+              (valueChange)="channelConfig.set($event)"
+            />
+          }
+        </form>
+      </div>
+
+      <z-dialog-footer>
+        <button z-button type="button" zType="outline" zSize="sm" z-dialog-close>
           Cancel
         </button>
         <button
@@ -275,19 +280,20 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
         >
           {{ editingChannelId() ? 'Save Changes' : 'Add Destination' }}
         </button>
-      </div>
-    </app-slide-over>
+      </z-dialog-footer>
+    </z-dialog>
 
-    <!-- Slide-Over: Test Delivery Output -->
-    <app-slide-over
-      [open]="testDrawerOpen()"
-      size="sm"
-      title="Test Delivery Output"
-      [subtitle]="testSubtitle()"
-      titleId="test-preview-title"
-      (closed)="closeTestPreview()"
+    <!-- Zard UI Dialog: Test Delivery Output -->
+    <z-dialog
+      [(zVisible)]="testDrawerOpen"
+      class="flex max-h-[90dvh] flex-col sm:max-w-xl"
     >
-      <div class="space-y-4">
+      <z-dialog-header>
+        <z-dialog-title>Test Delivery Output</z-dialog-title>
+        <z-dialog-description>{{ testSubtitle() }}</z-dialog-description>
+      </z-dialog-header>
+
+      <div class="scrollbar-thin -mx-4 flex-1 space-y-4 overflow-y-auto px-4 py-1">
         @if (lastTestResult(); as testRes) {
           @if (!testRes.result.success && testRes.result.error) {
             <z-alert
@@ -300,12 +306,12 @@ import { AppSlideOverComponent } from '@/shared/ui/slide-over.component';
         }
       </div>
 
-      <div drawer-footer class="flex w-full justify-end">
-        <button z-button type="button" zType="outline" zSize="sm" (click)="closeTestPreview()">
+      <z-dialog-footer>
+        <button z-button type="button" zType="outline" zSize="sm" z-dialog-close>
           Done
         </button>
-      </div>
-    </app-slide-over>
+      </z-dialog-footer>
+    </z-dialog>
   `,
 })
 export class ChannelsViewComponent {
