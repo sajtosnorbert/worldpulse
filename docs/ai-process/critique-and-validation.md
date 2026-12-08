@@ -226,6 +226,12 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Subtle Cold-Reload Edge Case Handled Upfront:** On a direct reload of `/admin`, Angular's `NavigationEnd` fires asynchronously after the lazy `admin-view-component` chunk loads. Reading `window.location.pathname` synchronously inside `AppStateService.readInitialSection()` and showing `<app-view-skeleton [variant]="state.activeSection()" />` before `<router-outlet>`'s first `(activate)` ensures that frame 0 on `/admin` already shows `Ops Admin / Admin Mode` and the Admin skeleton (zero flash of Subscriber mode or Rules skeleton).
 - **Verification:** `npm run build:web` (`477.28 kB` initial bundle, 5 lazy route chunks), `npm run test:web` (`18/18` Karma tests), and live Chrome reload verification across `/`, `/rules`, `/inbox`, `/events`, `/channels`, `/admin`, and `/does-not-exist` (0 console errors).
 
+### CV-027 — Restoring Pointer Cursors Across Tailwind v4 Preflight & Zard Select Overrides
+- **Phase:** Post-M5 Interaction Polish
+- **Root Cause:** Tailwind CSS v4 intentionally changed `button` preflight from `cursor: pointer` to `cursor: default`, and Zard UI's generated `select.variants.ts` explicitly applied `cursor-default` on `selectItemVariants` and `selectScrollButtonVariants` (which overrides `@layer base` rules).
+- **Fix & Verification:** Added a comprehensive `@layer base` pointer rule in `apps/web/src/styles.css` for enabled native/ARIA interactive elements, replaced `cursor-default` with `cursor-pointer` in `select.variants.ts`, added explicit `cursor-pointer` on `button.variants.ts`, `selectTriggerVariants`, switch labels, boolean field labels, and mobile backdrop. Verified live in Chrome (`get_css_styles` confirmed `cursor: pointer` across buttons, switches, selects, select options, segmented controls, sidebar links, and simulator cards) and ran `npm run build:web && npm run test:web`.
+
+
 
 
 

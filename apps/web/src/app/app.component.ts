@@ -62,7 +62,7 @@ interface NavItem {
       <!-- Mobile Sidebar Backdrop -->
       @if (state.mobileNavOpen()) {
         <div
-          class="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+          class="fixed inset-0 z-40 cursor-pointer bg-black/60 backdrop-blur-xs lg:hidden"
           (click)="state.mobileNavOpen.set(false)"
         ></div>
       }

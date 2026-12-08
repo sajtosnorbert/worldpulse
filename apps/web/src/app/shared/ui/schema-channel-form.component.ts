@@ -21,7 +21,7 @@ import { extractSingleSelectValue } from './ui-helpers';
           @if (field.type === 'boolean') {
             <div class="flex items-start justify-between gap-4 rounded-lg border border-border bg-surface-subtle p-3">
               <div class="space-y-0.5">
-                <label [for]="'ch-field-' + field.key" class="text-xs font-medium text-foreground">
+                <label [for]="'ch-field-' + field.key" class="cursor-pointer text-xs font-medium text-foreground">
                   {{ field.label }}
                 </label>
                 @if (field.helpText) {

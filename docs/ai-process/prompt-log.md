@@ -224,6 +224,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Converted sidebar navigation controls in `AppComponent` to semantic `<a [routerLink]>` links with `ariaCurrentWhenActive="page"` and replaced `@switch/@defer` with `<router-outlet>` + initial chunk-load skeleton fallback.
   - Added routing unit tests (`app.component.spec.ts`, 18/18 Karma tests passing) and verified full browser reloads on `/admin` and `/channels` plus `/does-not-exist` fallback live in Chrome.
 
+---
+
+## Prompt #017 — Consistent Pointer Cursors on All Clickable Controls
+- **Timestamp:** 2026-12-08 12:15 (+01:00)
+- **Phase:** Post-M5 Interaction Polish
+- **Prompt (verbatim):**
+  > for every clickable element use pointer cursor, currently there are cases where the cursor stays default
+- **Intent:** Ensure every enabled interactive control across the app shows `cursor: pointer` instead of Tailwind v4's default arrow cursor.
+- **AI Output Summary:**
+  - Added a global `@layer base` pointer rule in `styles.css` covering all enabled `button`, `[role="button"]`, `[role="option"]`, `[role="menuitem"]`, `[role="switch"]`, `[role="tab"]`, `a[href]`, `summary`, `select`, `input[type="checkbox"]`, and `input[type="radio"]` elements (Tailwind v4 Preflight removed `cursor: pointer` from buttons).
+  - Replaced explicit `cursor-default` overrides in Zard `select.variants.ts` (`selectItemVariants` and `selectScrollButtonVariants`) with `cursor-pointer`, added `cursor-pointer` to `button.variants.ts`, `selectTriggerVariants`, `<z-switch>` labels, schema boolean labels, and the mobile nav backdrop.
+
+
 
 
 

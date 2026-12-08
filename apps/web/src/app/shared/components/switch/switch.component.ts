@@ -46,7 +46,7 @@ type OnChangeType = (value: boolean) => void;
       </button>
 
       <label
-        class="text-sm leading-none font-medium ms-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 has-[>.sr-only:only-child]:ms-0"
+        class="cursor-pointer text-sm leading-none font-medium ms-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 has-[>.sr-only:only-child]:ms-0"
         [for]="zId() || z.id()"
       >
         <ng-content><span class="sr-only">toggle switch</span></ng-content>
