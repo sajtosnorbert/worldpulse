@@ -197,6 +197,16 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
      - Chrome DevTools flagged `<label for="...">` pointing at custom `<z-select>` elements (`metric-field`, `sim-cat`, `sim-sev`, schema selects). Switched `<z-select>` labels to `<span id="...-label">` + `aria-labelledby`.
 - **Verification:** Added `view-skeleton.component.spec.ts` covering all 5 variants, accessible `role="status"` + `aria-hidden="true"` contract, sidebar counter transitions, and zero empty-state flash across all 5 views (`16/16` Karma tests passing; initial bundle `474 kB`, well within the 500 kB budget).
 
+### CV-024 — Human-Flagged Dark Mode Control Contrast: Replacing Inverted White Buttons & Switches
+- **Phase:** Post-M5 Visual Polish
+- **Issue Flagged by User:** In Dark Mode, `--primary` was set to `#f4f6fa` (`--primary-foreground: #090a0f`), causing primary buttons (`+ New Rule`, `Poll Feed Now`, `Create Rule`, `Retry`) to appear as blinding white slabs and active `<z-switch>` toggles to render as stark white pills with black circular thumbs against the `#090a0f` dark canvas. Additionally, `button.variants.ts` lacked a `<button>` hover state on `default` (only `[a]:hover:bg-primary/80`) and used overly faint `dark:bg-input/30` (~3.6% white) on `outline` buttons.
+- **Fix Applied:**
+  1. Switched `.dark` `--primary` to `#0277b5` and `--primary-foreground` to `#f8fafc` (4.87:1 WCAG AA contrast), harmonizing buttons, active switches, and checked checkboxes with WorldPulse's sky-blue operational accent.
+  2. Updated `switch.variants.ts` and `switch.component.ts` so dark-mode switches use a sky-blue ON track + white thumb and a muted `white/10` bordered OFF track + `slate-400` thumb (immediately distinguishable without harsh glare).
+  3. Upgraded `button.variants.ts` (`default`, `outline`, `secondary`, `ghost`, `link`), `checkbox.variants.ts`, `segmented-control.component.ts`, and the sidebar theme button with cohesive dark surfaces and hover elevation.
+- **Verification:** Live Chrome visual audit across Dark Mode (ON/OFF switch states, dialogs, channels, admin console) and Light Mode regression check; refreshed screenshots `01`, `02`, `05`.
+
+
 
 
 

@@ -185,6 +185,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Built `AppViewSkeletonComponent` (`<app-view-skeleton variant="rules | channels | inbox | events | admin" />`) matching exact header (`44px`), button (`h-7`), search (`h-8`), segmented-control (`h-[30px]`), and row/panel `min-h-[...]` geometry; wired into every `@defer @placeholder` block and pre-init branch across all 5 views, sidebar nav counters, sidebar status pill, and the Rule Builder's `min-h-[136px]` Live Dry-Run Preview.
   - Verified live in Chrome DevTools Performance Trace under both **No Throttling** and **Slow 3G** (`CLS = 0.0000`, `0px` vertical shift on all 5 views), fixed a `Sync` button micro-shift (spinning `lucideRefreshCw` in-place instead of prepending a second spinner via `[zLoading]`), boosted active-tab skeleton contrast in Light Mode, and replaced `<label for>` on custom `<z-select>` elements with `aria-labelledby`. Added 11 new Karma unit tests (16/16 passing).
 
+---
+
+## Prompt #014 — Dark-Mode-Aligned Buttons, Toggles & Interactive Controls
+- **Timestamp:** 2026-12-08 11:51 (+01:00)
+- **Phase:** Post-M5 Dark Theme Visual Polish
+- **Prompt (verbatim):**
+  > in dark mode, use buttons and toggles  that aligns with dark mode
+- **Intent:** Replace stark inverted white buttons (`--primary: #f4f6fa`) and white-track/black-thumb toggles in Dark Mode with cohesive obsidian-native controls aligned with WorldPulse's sky-blue accent palette.
+- **AI Output Summary:**
+  - Updated `.dark` `--primary` / `--primary-foreground` in `styles.css` from `#f4f6fa / #090a0f` to `#0277b5 / #f8fafc` (4.87:1 WCAG AA contrast, matching the workspace sky accent).
+  - Refined dark-mode variants across `button.variants.ts` (added `<button>` hover + tactile dark top highlight on primary buttons and crisp `#1a1d27`/hairline borders on outline/secondary buttons), `switch.variants.ts` + `switch.component.ts` (sky-blue ON track with crisp white thumb; muted `white/10` OFF track with slate-400 thumb), `checkbox.variants.ts`, `segmented-control.component.ts`, and the sidebar theme toggle button.
+  - Verified live in Chrome across both Dark Mode (ON/OFF toggles, primary/outline buttons, checkboxes) and Light Mode, refreshed screenshots `01`, `02`, and `05`, and confirmed 0 console/DevTools warnings.
+
+
 
 
 

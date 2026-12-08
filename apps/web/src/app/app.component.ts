@@ -260,7 +260,7 @@ interface NavItem {
               (click)="state.toggleTheme()"
               [attr.aria-label]="state.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
               [title]="state.theme() === 'dark' ? 'Light theme' : 'Dark theme'"
-              class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-foreground"
+              class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:text-foreground dark:border-white/12 dark:bg-secondary/80 dark:hover:border-white/20 dark:hover:bg-accent"
             >
               <ng-icon [name]="state.theme() === 'dark' ? 'lucideSun' : 'lucideMoon'" class="size-3.5" />
             </button>

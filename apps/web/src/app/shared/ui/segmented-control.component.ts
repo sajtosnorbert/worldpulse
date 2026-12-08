@@ -20,7 +20,7 @@ import type { FilterOption } from './ui-helpers';
           [class]="
             (mono() ? 'font-mono text-[11px] uppercase ' : '') +
             (value() === opt.value
-              ? 'bg-secondary text-foreground'
+              ? 'bg-secondary text-foreground shadow-xs dark:bg-white/10 dark:text-white'
               : 'text-muted-foreground hover:text-foreground')
           "
         >
