@@ -34,7 +34,7 @@ export function validateSafeWebhookUrl(
     return { valid: false, error: 'Localhost and internal hostnames are blocked for security.' };
   }
 
-  if (isPrivateIpv4(host)) {
+  if (isPrivateIpv4(host) || isPrivateOrMappedIpv6(host)) {
     return { valid: false, error: 'Private and link-local IP addresses are blocked (SSRF protection).' };
   }
 
@@ -67,5 +67,17 @@ function isPrivateIpv4(host: string): boolean {
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
   if (a === 192 && b === 168) return true; // 192.168.0.0/16
   if (a === 0) return true;
+  return false;
+}
+
+function isPrivateOrMappedIpv6(host: string): boolean {
+  const unbracketed = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  if (!unbracketed.includes(':')) return false;
+
+  const lower = unbracketed.toLowerCase();
+  if (lower === '::1' || lower === '::') return true;
+  if (lower.startsWith('fe80:') || lower.startsWith('fc') || lower.startsWith('fd')) return true;
+  // Block IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1 or ::ffff:7f00:1)
+  if (lower.startsWith('::ffff:')) return true;
   return false;
 }

@@ -234,4 +234,15 @@ describe('Alerting Pipeline Integration (in-memory node:sqlite)', () => {
     expect(normalized?.metrics.longitude).toBe(151.7435);
     expect(normalized?.metrics.depthKm).toBe(57.4);
   });
+
+  it('rejects creating an alert rule referencing nonexistent channel IDs', () => {
+    expect(() =>
+      rulesService.createRule({
+        name: 'Orphan Channel Rule',
+        category: 'breaking_news',
+        minSeverity: 'high',
+        channelIds: ['ch-does-not-exist'],
+      }),
+    ).toThrow();
+  });
 });

@@ -222,16 +222,37 @@ import { formatCategoryLabel, SeverityBadgeComponent } from '@/shared/ui/severit
                     <ng-icon name="lucidePencil" />
                     Edit
                   </button>
-                  <button
-                    z-button
-                    type="button"
-                    zType="destructive"
-                    zSize="sm"
-                    (click)="deleteRule(rule)"
-                  >
-                    <ng-icon name="lucideTrash2" />
-                    Delete
-                  </button>
+                  @if (confirmDeleteId() === rule.id) {
+                    <button
+                      z-button
+                      type="button"
+                      zType="ghost"
+                      zSize="sm"
+                      (click)="confirmDeleteId.set(null)"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      z-button
+                      type="button"
+                      zType="destructive"
+                      zSize="sm"
+                      (click)="deleteRule(rule)"
+                    >
+                      Confirm Delete
+                    </button>
+                  } @else {
+                    <button
+                      z-button
+                      type="button"
+                      zType="destructive"
+                      zSize="sm"
+                      (click)="confirmDeleteId.set(rule.id)"
+                    >
+                      <ng-icon name="lucideTrash2" />
+                      Delete
+                    </button>
+                  }
                 </div>
               </div>
             </z-card>
@@ -550,6 +571,7 @@ export class RulesViewComponent {
   protected readonly searchQuery = signal('');
   protected readonly categoryFilter = signal<RuleCategory>('all');
   protected readonly editingRuleId = signal<string | null>(null);
+  protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly keywordInput = signal('');
@@ -794,6 +816,7 @@ export class RulesViewComponent {
   protected async deleteRule(rule: AlertRule): Promise<void> {
     try {
       await firstValueFrom(this.api.deleteRule(rule.id));
+      this.confirmDeleteId.set(null);
       await this.state.refreshAll();
       this.state.notify('info', `Deleted rule "${rule.name}".`);
     } catch {

@@ -114,13 +114,17 @@ describe('NotificationChannelAdapter Contract & Security Tests', () => {
     expect(JSON.stringify(blocks)).toContain('<!channel>');
   });
 
-  it('WebhookChannelAdapter blocks localhost and RFC1918 private IPs (SSRF protection)', () => {
+  it('WebhookChannelAdapter blocks localhost, RFC1918 private IPs, and IPv6/mapped SSRF bypasses', () => {
     for (const unsafeUrl of [
       'https://localhost/hook',
       'https://127.0.0.1/hook',
       'https://10.0.0.5/hook',
       'https://192.168.1.10/hook',
       'https://169.254.169.254/latest',
+      'https://[::1]/hook',
+      'https://[::ffff:127.0.0.1]/hook',
+      'https://[fe80::1]/hook',
+      'https://[fc00::1]/hook',
       'http://hooks.example.com/plain',
     ]) {
       expect(webhookAdapter.validateConfig({ endpointUrl: unsafeUrl }).valid).toBe(false);

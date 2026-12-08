@@ -52,8 +52,20 @@ export class AdminController {
   @Post('events/simulate')
   @ApiOperation({ summary: 'Inject a simulated world event through matching and delivery' })
   simulateEvent(@Body() dto: SimulateEventDto) {
+    const validCategories = new Set(['natural_disaster', 'market_movement', 'breaking_news']);
+    const validSeverities = new Set(['low', 'medium', 'high', 'critical']);
     if (!dto?.title?.trim() || !dto?.summary?.trim()) {
       throw new BadRequestException('Simulated event requires "title" and "summary".');
+    }
+    if (!validCategories.has(dto.category)) {
+      throw new BadRequestException(
+        `Invalid category "${String(dto.category)}". Must be natural_disaster, market_movement, or breaking_news.`,
+      );
+    }
+    if (!validSeverities.has(dto.severity)) {
+      throw new BadRequestException(
+        `Invalid severity "${String(dto.severity)}". Must be low, medium, high, or critical.`,
+      );
     }
     return this.adminService.simulateEvent(dto);
   }

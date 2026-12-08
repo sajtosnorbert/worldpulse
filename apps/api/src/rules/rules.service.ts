@@ -256,6 +256,15 @@ export class RulesService {
     }
     if (!Array.isArray(dto.channelIds) || dto.channelIds.length === 0) {
       errors.channelIds = 'Select at least one notification channel.';
+    } else {
+      const uniqueIds = Array.from(new Set(dto.channelIds));
+      const placeholders = uniqueIds.map(() => '?').join(', ');
+      const existingRows = this.sqlite.connection
+        .prepare(`SELECT id FROM user_channels WHERE id IN (${placeholders})`)
+        .all(...uniqueIds) as Array<{ id: string }>;
+      if (existingRows.length !== uniqueIds.length) {
+        errors.channelIds = 'One or more selected notification channels do not exist.';
+      }
     }
     if (dto.metricField && (dto.metricMinValue === null || dto.metricMinValue === undefined || Number.isNaN(Number(dto.metricMinValue)))) {
       errors.metricMinValue = 'Provide a numeric threshold value when a metric filter is selected.';

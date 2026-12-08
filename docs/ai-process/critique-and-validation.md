@@ -16,6 +16,10 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-006** | M3 | Package / CLI Verification | Tested `@ngzard/ui` CLI before scaffolding Angular UI | **Caught deprecation:** `@ngzard/ui@1.0.0-beta.31` emitted deprecation warning. Switched to official `zard-cli@latest` (`--no-interactive`) and verified exact generated component APIs before coding. |
 | **CV-007** | M3 | Dependency Hygiene | Initial web install added `lucide-angular`, then `zard-cli` installed `@ng-icons/lucide` | **Removed duplicate/deprecated dep:** Uninstalled deprecated `lucide-angular` and standardized all icons on `@ng-icons/lucide` to keep bundle lean. |
 | **CV-008** | M3 | Anti-Hallucination Check | Verified generated Zard UI variant types before authoring templates | **Caught API mismatch:** Web search snippet showed `zType="primary"` on `<z-button>`, but actual generated `button.variants.ts` only accepts `'default' \| 'destructive' \| 'outline' \| 'secondary' \| 'ghost' \| 'link'`. Reading generated files prevented broken styles/TS errors. |
+| **CV-009** | M4 | Security Audit (SSRF) | Audited `validateSafeWebhookUrl` for IPv6 / IPv4-mapped bypasses | **Caught gap & hardened:** Initial validator only checked IPv4 RFC1918 ranges and missed `[::1]`, `[fe80::1]`, `[fc00::1]`, and `[::ffff:127.0.0.1]`. Added `isPrivateOrMappedIpv6` and 4 regression tests. |
+| **CV-010** | M4 | Data Integrity Audit | Audited `RulesService` & `AdminController` input validation | **Caught 2 shortcuts:** (1) `createRule` accepted nonexistent `channelIds` that silently failed later during dispatch; (2) `/api/admin/events/simulate` did not validate `category`/`severity` enums. Fixed both and added regression test. |
+| **CV-011** | M4 | Performance / Bundle Audit | Initial Angular build exceeded 500 kB budget (539.34 kB warning) | **Fixed via `@defer`:** Deferred `AdminViewComponent`, `ChannelsViewComponent`, `InboxViewComponent`, and `EventsFeedComponent`, bringing initial bundle down to **498.69 kB** with zero warnings. |
+| **CV-012** | M4 | UX Safety Audit | Audited destructive buttons in Rules & Channels views | **Caught missing safeguard:** Delete buttons executed immediately on 1 click. Replaced with inline 2-step `Cancel / Confirm Delete` safeguard to prevent accidental data loss. |
 
 ---
 
@@ -76,6 +80,30 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Findings:** The real generated CVA variants are `'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'` — `'primary'` does not exist and would have failed Angular strict template type-checking.
 - **Action Taken:** Used verified variant types across all templates; production `ng build` succeeded with zero TypeScript errors.
 
+### CV-009 — Hardening Webhook SSRF Protection Against IPv6 & IPv4-Mapped Bypass
+- **Phase:** Milestone 4 (Security Audit)
+- **Context:** Reviewed `apps/api/src/common/utils/url-safety.util.ts` for SSRF edge cases.
+- **Finding:** The initial implementation blocked IPv4 private/loopback ranges (`10.x`, `127.x`, `169.254.x`, `192.168.x`) and `localhost`, but allowed bracketed IPv6 loopback (`https://[::1]/hook`), link-local (`https://[fe80::1]/hook`), unique-local (`https://[fc00::1]/hook`), and IPv4-mapped IPv6 (`https://[::ffff:127.0.0.1]/hook`).
+- **Action Taken:** Added `isPrivateOrMappedIpv6()` check and expanded `channel-adapters.spec.ts` with regression assertions for all 4 bypass patterns.
+
+### CV-010 — Fixing Missing Referential & Enum Validation Shortcuts
+- **Phase:** Milestone 4 (Backend Integrity Audit)
+- **Context:** Manually audited NestJS service and controller boundaries for silent failure modes.
+- **Findings:**
+  1. `RulesService.createRule` / `updateRule` checked `channelIds.length > 0` without verifying those IDs actually existed in `user_channels` — invalid IDs would be stored and silently skipped during dispatch.
+  2. `AdminController.simulateEvent` validated `title` and `summary` but did not validate `category` or `severity` enum values, allowing corrupt values into SQLite.
+- **Action Taken:** Added SQL existence validation for `channelIds` in `RulesService`, strict enum validation in `AdminController.simulateEvent`, and a regression test in `pipeline.integration.spec.ts`.
+
+### CV-011 — Resolving Angular Initial Bundle Budget Warning via `@defer`
+- **Phase:** Milestone 4 (Frontend Performance Audit)
+- **Context:** Production `ng build` flagged `Initial total: 539.34 kB` (39.34 kB over the 500 kB initial bundle warning budget) because all user tabs and the Admin Operations Dashboard were eagerly imported into `main.js`.
+- **Action Taken:** Wrapped `AdminViewComponent`, `ChannelsViewComponent`, `InboxViewComponent`, and `EventsFeedComponent` in Angular 19 `@defer` blocks with placeholders. Initial bundle dropped to **498.69 kB** (0 warnings), with 4 clean lazy chunks.
+
+### CV-012 — Adding 2-Step Confirmation to Destructive Actions
+- **Phase:** Milestone 4 (Frontend UX Audit)
+- **Context:** Clicking "Delete" on an Alert Rule or Notification Channel triggered immediate deletion with no confirmation step.
+- **Action Taken:** Added inline two-step `Cancel / Confirm Delete` controls in both `RulesViewComponent` and `ChannelsViewComponent`.
+
 ---
 
-*(New entries will be appended during Milestones 4–5 as the full-stack audit and E2E verification run.)*
+*(Final live browser E2E verification & screenshot audit added below in Milestone 4/5.)*

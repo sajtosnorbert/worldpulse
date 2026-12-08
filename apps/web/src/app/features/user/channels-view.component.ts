@@ -173,16 +173,37 @@ import { SchemaChannelFormComponent } from '@/shared/ui/schema-channel-form.comp
                     <ng-icon name="lucidePencil" />
                     Configure
                   </button>
-                  <button
-                    z-button
-                    type="button"
-                    zType="destructive"
-                    zSize="sm"
-                    (click)="deleteChannel(ch)"
-                  >
-                    <ng-icon name="lucideTrash2" />
-                    Delete
-                  </button>
+                  @if (confirmDeleteId() === ch.id) {
+                    <button
+                      z-button
+                      type="button"
+                      zType="ghost"
+                      zSize="sm"
+                      (click)="confirmDeleteId.set(null)"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      z-button
+                      type="button"
+                      zType="destructive"
+                      zSize="sm"
+                      (click)="deleteChannel(ch)"
+                    >
+                      Confirm Delete
+                    </button>
+                  } @else {
+                    <button
+                      z-button
+                      type="button"
+                      zType="destructive"
+                      zSize="sm"
+                      (click)="confirmDeleteId.set(ch.id)"
+                    >
+                      <ng-icon name="lucideTrash2" />
+                      Delete
+                    </button>
+                  }
                 </div>
               </div>
             </z-card>
@@ -286,6 +307,7 @@ export class ChannelsViewComponent {
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('channelDialog');
 
   protected readonly editingChannelId = signal<string | null>(null);
+  protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly activeChannelType = signal<string>('email');
   protected readonly channelLabel = signal('');
   protected readonly channelConfig = signal<Record<string, unknown>>({});
@@ -403,6 +425,7 @@ export class ChannelsViewComponent {
   protected async deleteChannel(ch: UserChannel): Promise<void> {
     try {
       await firstValueFrom(this.api.deleteChannel(ch.id));
+      this.confirmDeleteId.set(null);
       await this.state.refreshAll();
       this.state.notify('info', `Deleted channel "${ch.label}".`);
     } catch {

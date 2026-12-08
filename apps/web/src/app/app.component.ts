@@ -158,20 +158,44 @@ import { ZardButtonComponent } from '@/shared/components/button';
         }
 
         @if (state.role() === 'admin') {
-          <app-admin-view />
+          @defer {
+            <app-admin-view />
+          } @placeholder {
+            <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              Loading Admin Operations Dashboard...
+            </div>
+          }
         } @else {
           @switch (state.activeUserTab()) {
             @case ('rules') {
               <app-rules-view />
             }
             @case ('channels') {
-              <app-channels-view />
+              @defer {
+                <app-channels-view />
+              } @placeholder {
+                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                  Loading Channels...
+                </div>
+              }
             }
             @case ('inbox') {
-              <app-inbox-view />
+              @defer {
+                <app-inbox-view />
+              } @placeholder {
+                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                  Loading Notification Inbox...
+                </div>
+              }
             }
             @case ('events') {
-              <app-events-feed />
+              @defer {
+                <app-events-feed />
+              } @placeholder {
+                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                  Loading World Events...
+                </div>
+              }
             }
           }
         }
