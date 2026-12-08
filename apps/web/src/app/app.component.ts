@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideActivity,
@@ -15,11 +16,6 @@ import {
   lucideX,
 } from '@ng-icons/lucide';
 import { AppStateService, NavSection } from '@/core/services/app-state.service';
-import { AdminViewComponent } from '@/features/admin/admin-view.component';
-import { ChannelsViewComponent } from '@/features/user/channels-view.component';
-import { EventsFeedComponent } from '@/features/user/events-feed.component';
-import { InboxViewComponent } from '@/features/user/inbox-view.component';
-import { RulesViewComponent } from '@/features/user/rules-view.component';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSkeletonComponent } from '@/shared/components/skeleton';
@@ -36,15 +32,13 @@ interface NavItem {
   standalone: true,
   imports: [
     NgIcon,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
     ZardButtonComponent,
     ZardAlertComponent,
     ZardSkeletonComponent,
     AppViewSkeletonComponent,
-    RulesViewComponent,
-    ChannelsViewComponent,
-    InboxViewComponent,
-    EventsFeedComponent,
-    AdminViewComponent,
   ],
   viewProviders: [
     provideIcons({
@@ -108,10 +102,12 @@ interface NavItem {
               Monitoring
             </div>
             @for (item of monitoringNav; track item.id) {
-              <button
-                type="button"
-                (click)="state.navigateTo(item.id)"
-                [attr.aria-current]="state.activeSection() === item.id ? 'page' : null"
+              <a
+                [routerLink]="['/', item.id]"
+                routerLinkActive=""
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+                (click)="state.mobileNavOpen.set(false)"
                 class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors"
                 [class]="
                   state.activeSection() === item.id
@@ -140,7 +136,7 @@ interface NavItem {
                     }
                   }
                 </span>
-              </button>
+              </a>
             }
           </div>
 
@@ -150,10 +146,12 @@ interface NavItem {
               Integrations
             </div>
             @for (item of integrationNav; track item.id) {
-              <button
-                type="button"
-                (click)="state.navigateTo(item.id)"
-                [attr.aria-current]="state.activeSection() === item.id ? 'page' : null"
+              <a
+                [routerLink]="['/', item.id]"
+                routerLinkActive=""
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+                (click)="state.mobileNavOpen.set(false)"
                 class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors"
                 [class]="
                   state.activeSection() === item.id
@@ -182,7 +180,7 @@ interface NavItem {
                     }
                   }
                 </span>
-              </button>
+              </a>
             }
           </div>
 
@@ -191,10 +189,12 @@ interface NavItem {
             <div class="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
               Operations
             </div>
-            <button
-              type="button"
-              (click)="state.navigateTo('admin')"
-              [attr.aria-current]="state.activeSection() === 'admin' ? 'page' : null"
+            <a
+              routerLink="/admin"
+              routerLinkActive=""
+              [routerLinkActiveOptions]="{ exact: true }"
+              ariaCurrentWhenActive="page"
+              (click)="state.mobileNavOpen.set(false)"
               class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors"
               [class]="
                 state.activeSection() === 'admin'
@@ -215,7 +215,7 @@ interface NavItem {
                   {{ state.failedDeliveryCount() }}
                 </span>
               }
-            </button>
+            </a>
           </div>
         </nav>
 
@@ -323,43 +323,10 @@ interface NavItem {
             </div>
           }
 
-          @switch (state.activeSection()) {
-            @case ('rules') {
-              @defer {
-                <app-rules-view />
-              } @placeholder {
-                <app-view-skeleton variant="rules" />
-              }
-            }
-            @case ('channels') {
-              @defer {
-                <app-channels-view />
-              } @placeholder {
-                <app-view-skeleton variant="channels" />
-              }
-            }
-            @case ('inbox') {
-              @defer {
-                <app-inbox-view />
-              } @placeholder {
-                <app-view-skeleton variant="inbox" />
-              }
-            }
-            @case ('events') {
-              @defer {
-                <app-events-feed />
-              } @placeholder {
-                <app-view-skeleton variant="events" />
-              }
-            }
-            @case ('admin') {
-              @defer {
-                <app-admin-view />
-              } @placeholder {
-                <app-view-skeleton variant="admin" />
-              }
-            }
+          @if (!routeActivated()) {
+            <app-view-skeleton [variant]="state.activeSection()" />
           }
+          <router-outlet (activate)="routeActivated.set(true)" />
         </main>
       </div>
 
@@ -410,6 +377,7 @@ interface NavItem {
 })
 export class AppComponent implements OnInit {
   protected readonly state = inject(AppStateService);
+  protected readonly routeActivated = signal(false);
 
   protected readonly monitoringNav: NavItem[] = [
     { id: 'rules', label: 'Alert Rules', icon: 'lucideBell' },

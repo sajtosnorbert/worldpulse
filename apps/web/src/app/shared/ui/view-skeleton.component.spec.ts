@@ -2,7 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AppComponent } from '@/app.component';
+import { routes } from '@/app.routes';
 import { AppStateService } from '@/core/services/app-state.service';
 import { AdminViewComponent } from '@/features/admin/admin-view.component';
 import { ChannelsViewComponent } from '@/features/user/channels-view.component';
@@ -134,7 +136,7 @@ describe('AppViewSkeletonComponent & Loading Placeholders', () => {
         EventsFeedComponent,
         AdminViewComponent,
       ],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 

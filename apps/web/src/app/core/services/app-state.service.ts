@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, firstValueFrom } from 'rxjs';
 import type {
   AdminOverview,
   AlertRule,
@@ -17,6 +18,19 @@ export type NavSection = UserTab | 'admin';
 export type ThemeMode = 'dark' | 'light';
 export type ToastKind = 'success' | 'error' | 'info';
 
+const VALID_SECTIONS: ReadonlySet<NavSection> = new Set<NavSection>([
+  'rules',
+  'channels',
+  'inbox',
+  'events',
+  'admin',
+]);
+
+export function parseSectionFromUrl(url: string): NavSection {
+  const segment = url.split(/[?#]/)[0].replace(/^\/+/, '').split('/')[0] as NavSection;
+  return VALID_SECTIONS.has(segment) ? segment : 'rules';
+}
+
 export interface ToastMessage {
   id: number;
   kind: ToastKind;
@@ -26,10 +40,18 @@ export interface ToastMessage {
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
   private readonly api = inject(AlertApiService);
+  private readonly router = inject(Router, { optional: true });
   private toastSeq = 0;
 
-  readonly role = signal<WorkspaceRole>('user');
-  readonly activeUserTab = signal<UserTab>('rules');
+  private readonly _activeSection = signal<NavSection>(this.readInitialSection());
+  readonly activeSection = this._activeSection.asReadonly();
+  readonly role = computed<WorkspaceRole>(() =>
+    this._activeSection() === 'admin' ? 'admin' : 'user',
+  );
+  readonly activeUserTab = computed<UserTab>(() => {
+    const sec = this._activeSection();
+    return sec === 'admin' ? 'rules' : sec;
+  });
   readonly theme = signal<ThemeMode>(this.readInitialTheme());
   readonly mobileNavOpen = signal(false);
 
@@ -49,10 +71,6 @@ export class AppStateService {
 
   readonly toasts = signal<ToastMessage[]>([]);
 
-  readonly activeSection = computed<NavSection>(() =>
-    this.role() === 'admin' ? 'admin' : this.activeUserTab(),
-  );
-
   readonly activeRuleCount = computed(() => this.rules().filter((r) => r.isActive).length);
   readonly failedDeliveryCount = computed(
     () => this.adminDeliveries().filter((d) => d.status === 'failed').length,
@@ -61,14 +79,19 @@ export class AppStateService {
     this.channelTypes().filter((ct) => !ct.globallyEnabled),
   );
 
+  constructor() {
+    this.router?.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        this._activeSection.set(parseSectionFromUrl(e.urlAfterRedirects));
+        this.mobileNavOpen.set(false);
+      });
+  }
+
   navigateTo(section: NavSection): void {
-    if (section === 'admin') {
-      this.role.set('admin');
-    } else {
-      this.role.set('user');
-      this.activeUserTab.set(section);
-    }
+    this._activeSection.set(section);
     this.mobileNavOpen.set(false);
+    void this.router?.navigate(['/', section]);
   }
 
   toggleTheme(): void {
@@ -130,6 +153,17 @@ export class AppStateService {
 
   dismissToast(id: number): void {
     this.toasts.update((list) => list.filter((t) => t.id !== id));
+  }
+
+  private readInitialSection(): NavSection {
+    const routerUrl = this.router?.url;
+    if (routerUrl && routerUrl !== '/') {
+      return parseSectionFromUrl(routerUrl);
+    }
+    if (typeof window !== 'undefined' && window.location?.pathname) {
+      return parseSectionFromUrl(window.location.pathname);
+    }
+    return 'rules';
   }
 
   private readInitialTheme(): ThemeMode {

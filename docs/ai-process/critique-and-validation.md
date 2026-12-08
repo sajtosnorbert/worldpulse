@@ -220,6 +220,13 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   - Added `data-[size=sm]:py-1 data-[size=sm]:text-xs` to `selectTriggerVariants`.
   - Added dynamic status-flip regression test in `app-badge.component.spec.ts` (`17/17` Karma tests passing) and re-verified live in Chrome: **`CLS = 0.00`**, **0 `CLSCulprits`**, `10px / h-5` locked on badges across Kill Switch toggles, and `12px / py-1` on `sm` selects.
 
+### CV-026 — Lazy-Loaded Angular Routing with Zero-Flash Cold-Reload State Sync
+- **Phase:** Post-M5 Navigation & Routing Enhancement
+- **Implementation:** Migrated from signal-only `@switch/@defer` view toggling to lazy-loaded Angular Router routes (`/rules`, `/inbox`, `/events`, `/channels`, `/admin`, root/wildcard → `/rules`) with per-page titles and semantic `<a [routerLink]>` sidebar links.
+- **Subtle Cold-Reload Edge Case Handled Upfront:** On a direct reload of `/admin`, Angular's `NavigationEnd` fires asynchronously after the lazy `admin-view-component` chunk loads. Reading `window.location.pathname` synchronously inside `AppStateService.readInitialSection()` and showing `<app-view-skeleton [variant]="state.activeSection()" />` before `<router-outlet>`'s first `(activate)` ensures that frame 0 on `/admin` already shows `Ops Admin / Admin Mode` and the Admin skeleton (zero flash of Subscriber mode or Rules skeleton).
+- **Verification:** `npm run build:web` (`477.28 kB` initial bundle, 5 lazy route chunks), `npm run test:web` (`18/18` Karma tests), and live Chrome reload verification across `/`, `/rules`, `/inbox`, `/events`, `/channels`, `/admin`, and `/does-not-exist` (0 console errors).
+
+
 
 
 

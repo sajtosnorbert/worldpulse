@@ -210,6 +210,21 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Investigated live in Chrome DevTools (`get_css_styles` + Performance Trace) and pinpointed 3 root causes (`CV-025`): (1) `transition-all` on Zard `button`, `badge`, `switch`, and `input-group` variants animated `font-size`, `line-height`, `padding`, and `width` over `150ms` during mount and class updates; (2) `<z-badge [class]="badgeClasses()">` in `AppBadgeComponent` collided with `ZardBadgeComponent`'s own `host: { '[class]': 'classes()' }` binding on tone switches; (3) `[zLoading]` injected a second spinner icon beside existing icons on `Refresh`/`Poll Feed Now`/`Retry`/`Test`, widening buttons by `+16–18px`, and `<z-select zSize="sm">` rendered `14px` / `py-2` inside a `28px` box.
   - Replaced `transition-all` with property-scoped transitions (`transition-colors` / `transition-[color,background-color,border-color,opacity,box-shadow]`), added a dedicated `zClass` input on `ZardBadgeComponent` used by `AppBadgeComponent`, prevented double-icon button widening on all loading buttons, fixed `z-select[zSize="sm"]` (`text-xs py-1`), added dynamic badge status-flip regression tests, and re-verified `CLS = 0.00` with `0 CLSCulprits` in Chrome.
 
+---
+
+## Prompt #016 — URL Routing & Refresh-Safe Page Persistence
+- **Timestamp:** 2026-12-08 12:11 (+01:00)
+- **Phase:** Post-M5 Navigation & Routing Enhancement
+- **Prompt (verbatim):**
+  > add routing for the pages so a browser refresh will keep the location
+- **Intent:** Replace signal-only tab switching with Angular Router URL routes so every page has a bookmarkable path, browser refresh preserves the active page, and browser Back/Forward navigation works naturally.
+- **AI Output Summary:**
+  - Configured lazy-loaded standalone routes in `app.routes.ts` (`/rules`, `/inbox`, `/events`, `/channels`, `/admin`) with per-route document titles, root redirect (`/` → `/rules`), and wildcard fallback (`**` → `/rules`).
+  - Synced `AppStateService` (`activeSection`, `role`, `activeUserTab`) directly to Angular `Router` (`NavigationEnd` + synchronous initial pathname read so cold reloads on `/admin` immediately display `Ops Admin / Admin Mode` and `<app-view-skeleton variant="admin">` on frame 0 without flashing subscriber state).
+  - Converted sidebar navigation controls in `AppComponent` to semantic `<a [routerLink]>` links with `ariaCurrentWhenActive="page"` and replaced `@switch/@defer` with `<router-outlet>` + initial chunk-load skeleton fallback.
+  - Added routing unit tests (`app.component.spec.ts`, 18/18 Karma tests passing) and verified full browser reloads on `/admin` and `/channels` plus `/does-not-exist` fallback live in Chrome.
+
+
 
 
 
