@@ -77,3 +77,21 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **AI Output Summary:**
   - Scanned all Markdown documentation across the repository; confirmed only `docs/ai-process/prompt-log.md` contained Hungarian text.
   - Translated Prompts #001–#004 in `docs/ai-process/prompt-log.md` into English, appended Prompt #005, and committed the update cleanly.
+
+---
+
+## Prompt #006 — Critical UX & Visual Design Review (Rejecting Generic AI Layout)
+- **Timestamp:** 2026-12-08 10:47 (+01:00)
+- **Phase:** Post-M5 Design & UX Overhaul
+- **Prompt (verbatim):**
+  > Check the current layout and styling of the frontend. It looks too generic AI generated for me. check other similar solutions for better UX and styles. If needed bring up questions so I can decide.
+- **Intent:** Challenge the generic "white cards on slate-50 + top tabs + badge soup" visual output, benchmark against real alerting/observability tools (Better Stack, Datadog Monitors, Grafana Alerting, Linear), and steer a high-craft operational redesign.
+- **Human Design Decisions (Interactive Q&A):**
+  1. **Theme:** Dual Theme (Light + Dark toggle in sidebar), defaulting to Mission Control Dark.
+  2. **Layout Shell:** Persistent Left Sidebar Workspace Rail (`Monitoring`, `Integrations`, `Operations`, live status footer) + right-side Slide-Over Drawers.
+  3. **UX Depth:** High-Craft Operational overhaul — replace card grids with hairline-divided list rows, add Inter + JetBrains Mono typography, strip developer/prototype copy from UI headings, and make the Rule Builder dry-run auto-update inside a slide-over drawer with a sticky footer.
+- **AI Output Summary:**
+  - Audited all 5 initial screenshots and benchmarked UX patterns from Better Stack, Datadog Monitors, Grafana Alerting, and Linear.
+  - Rebuilt the entire Angular + Tailwind v4 + Zard UI workspace with obsidian dark + crisp light tokens, `color-scheme` native control support, left sidebar rail, structured rule/channel rows, natural-language Rule Formula banner, debounced auto-updating dry-run drawer, and hairline-divided Admin telemetry strip.
+  - Re-verified all 6 flows (Dark + Light) in live Chrome @ 1440×900 (`0` app console errors, `0` failed requests, `0` DevTools a11y/form warnings), dropped initial bundle to `447.02 kB` (0 warnings), and recaptured all 6 screenshots (`01`–`06`).
+

@@ -23,6 +23,7 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-013** | M5 | Runtime Build Sanity Check | Booted compiled `apps/api/dist/main.js` for E2E verification | **Caught broken build output path:** `tsconfig.json` included `test/**/*`, causing `tsc` to emit `dist/src/main.js` instead of `dist/main.js`. Added dedicated `tsconfig.build.json` (`rootDir: "./src"`). |
 | **CV-014** | M5 | Runtime NestJS DI Crash | Started real `NestFactory.create(AppModule)` | **Caught DI crash missed by unit tests:** `SqliteService(customDbPath?: string)` lacked `@Optional() @Inject(SQLITE_DB_PATH)`, crashing NestJS DI with `UnknownDependenciesException`. Fixed and added `app-di.spec.ts` bootstrap regression test. |
 | **CV-015** | M5 | Live Browser DevTools Audit | Inspected live app in Chrome DevTools @ 1440×900 | **Caught real a11y & layout polish issues:** 3 filter controls lacked `id`/`name`, `z-switch` controls used generic `"toggle switch"` screen-reader names, and minor card button baseline / grammar polish. Fixed all 4 items. |
+| **CV-016** | Post-M5 | Human UX & Design Critique | Candidate rejected initial UI as "too generic AI-generated" | **Full operational UX overhaul:** Benchmarked Better Stack, Datadog Monitors, Grafana Alerting & Linear; replaced card grids, top tabs, and prototype copy with a Left Sidebar Rail, Dual Theme (Dark default + Light toggle), hairline list rows, Inter + JetBrains Mono typography, and auto-updating Slide-Over Drawers. Added `color-scheme` after browser audit spotted light native scrollbars/checkboxes in dark mode. |
 
 ---
 
@@ -127,4 +128,16 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   2. `<z-switch>` elements fell back to generic `"toggle switch"` accessible labels instead of contextual names.
   3. Channel type cards had slightly misaligned bottom buttons due to 1-line vs 2-line descriptions, and `"natural disasters reaches"` had a plural verb agreement typo.
 - **Action Taken:** Fixed all `id`/`name` attributes, added `<span class="sr-only">` contextual labels inside every `<z-switch>`, aligned channel card heights, and fixed rule summary grammar.
+
+### CV-016 — Rejecting Generic "AI Template" UI & Executing a High-Craft Operational Redesign
+- **Phase:** Post-M5 UX & Visual Polish
+- **Challenge Raised by Human Reviewer:** After inspecting the initial implementation, the UI felt unmistakably "generic AI-generated" — uniform white cards on `bg-slate-50`, noisy badge soup, top-bar tabs with a floating role pill, centered modal clipping footer actions below the fold, and prototype/developer copy (`Alerting MVP`, `x-demo-role: admin`, `Schema fields: 4`) leaking into product headings.
+- **Benchmarking:** Analyzed real-world alerting & incident platforms (**Better Stack**, **Datadog Monitors**, **Grafana Alerting**, **Linear**) and identified key patterns: left sidebar workspace rail, scannable hairline list rows with severity accent bars, modular natural-language rule formulas, auto-updating live dry-run previews, and right-side slide-over drawers with sticky footers.
+- **Redesign Executed:**
+  1. Introduced **Inter + JetBrains Mono** (`tabular-nums`) and refined dual-theme design tokens (Mission Control Dark default + Light theme toggle persisted in `localStorage`).
+  2. Replaced the top-bar layout with a responsive **Left Sidebar Workspace Rail** (`Monitoring`, `Integrations`, `Operations`, live pipeline status footer).
+  3. Replaced card grids with compact hairline-divided lists, compact channel icon clusters, and right-side native `<dialog>` Slide-Over Drawers with sticky headers/footers.
+  4. Added debounced auto-updating dry-run preview in the Rule Builder and moved Channels test output into a dedicated slide-over drawer (eliminating toast overlap).
+  5. Added `color-scheme: dark` / `color-scheme: light` after live Chrome verification caught light native checkbox/scrollbar chrome in dark mode, and deferred `RulesViewComponent` to drop the initial production bundle to **447.02 kB** (0 warnings).
+
 
