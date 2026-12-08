@@ -89,6 +89,33 @@ const DEFAULT_TOAST_OPTIONS: ToasterProps['toastOptions'] = {
       background: transparent;
       color: inherit;
     }
+
+    z-sonner [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+      padding-inline-end: 36px;
+    }
+
+    z-sonner [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
+      left: auto;
+      right: auto;
+      inset-inline-start: auto;
+      inset-inline-end: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border-color: transparent;
+      background: transparent;
+      color: currentColor;
+      opacity: 0.65;
+    }
+
+    z-sonner [data-sonner-toaster] [data-sonner-toast][data-styled='true']:hover [data-close-button]:hover {
+      opacity: 1;
+      border-color: transparent;
+      background: color-mix(in oklab, currentColor 12%, transparent);
+      color: currentColor;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,

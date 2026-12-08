@@ -398,6 +398,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Mounted `<z-sonner [theme]="state.theme()" position="top-right" [richColors]="true" [closeButton]="true" [duration]="4500" />` at the root of `AppComponent` (above modals via native top-layer popover) and removed the custom toast stack.
   - Updated `AppStateService.notify()` / `dismissToast()` to dispatch through `ZardSonnerService` (supporting `success`, `error`, `warning`, `info`), added a Karma unit test (`22/22` passing), and verified clean `npm run typecheck` + `npm run build:web`.
 
+---
+
+## Prompt #031 — Bottom-Right Sonner Placement & Inside-Right Close Button
+- **Timestamp:** 2026-12-08 13:44 (+01:00)
+- **Phase:** Post-M5 Notification UX Polish
+- **Prompt (verbatim):**
+  > the close button should be inside the sonner item at the right, and the sonner items should be opened at the bottom right of the page
+- **Intent:** Anchor all Sonner toasts at the bottom-right corner and move the dismiss button cleanly inside the right edge of each toast item (instead of floating outside the top-left corner).
+- **AI Output Summary:**
+  - Updated `<z-sonner>` in `apps/web/src/app/app.component.ts` to `position="bottom-right"`.
+  - Styled `z-sonner [data-sonner-toaster] [data-sonner-toast][data-styled='true']` and `[data-close-button]` in `apps/web/src/app/shared/components/sonner/sonner.component.ts` to reserve right padding (`padding-inline-end: 36px`), center the close button inside the right edge (`inset-inline-end: 10px; top: 50%; transform: translateY(-50%)`), and inherit each rich-color toast's text color with a subtle hover tint.
+  - Verified live in Chrome screenshot, `npm run build:web`, and `npm run test:web` (`22/22`).
+
+
 
 
 

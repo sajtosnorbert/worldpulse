@@ -76,7 +76,7 @@ interface NavItem {
   template: `
     <z-sonner
       [theme]="state.theme()"
-      position="top-right"
+      position="bottom-right"
       [richColors]="true"
       [closeButton]="true"
       [duration]="4500"
