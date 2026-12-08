@@ -18,7 +18,7 @@ export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <z-badge [class]="badgeClasses()">
+    <z-badge [zClass]="badgeClasses()">
       @if (dot()) {
         <span
           class="size-1.5 shrink-0 rounded-full"

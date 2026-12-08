@@ -156,7 +156,9 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   [zLoading]="testingChannelId() === ch.id"
                   (click)="sendTest(ch)"
                 >
-                  <ng-icon name="lucideSend" class="size-3" />
+                  @if (testingChannelId() !== ch.id) {
+                    <ng-icon name="lucideSend" class="size-3" />
+                  }
                   Test
                 </button>
 

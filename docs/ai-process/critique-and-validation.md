@@ -206,6 +206,21 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   3. Upgraded `button.variants.ts` (`default`, `outline`, `secondary`, `ghost`, `link`), `checkbox.variants.ts`, `segmented-control.component.ts`, and the sidebar theme button with cohesive dark surfaces and hover elevation.
 - **Verification:** Live Chrome visual audit across Dark Mode (ON/OFF switch states, dialogs, channels, admin console) and Light Mode regression check; refreshed screenshots `01`, `02`, `05`.
 
+### CV-025 — Root-Causing & Eliminating Admin Console Button/Badge Text-Size Jumps
+- **Phase:** Post-M5 Transition & Layout Stability Bugfix
+- **Issue Flagged by User:** Buttons and badges in Admin Console exhibited visible text-size/sizing jumps during skeleton-to-data hydration and live state updates (toggling kill switches, refreshing, polling, retrying, filtering).
+- **Root Causes Confirmed via Live Chrome `get_css_styles` & Performance Trace:**
+  1. **Unscoped `transition-all` (`150ms`)** in generated Zard `button.variants.ts`, `badge.variants.ts`, `switch.variants.ts`, and `input-group.variants.ts` interpolated `font-size`, `line-height`, `padding`, `border-radius`, and dimensions whenever elements mounted or reconciled classes/webfonts.
+  2. **Dual `[class]` binding collision on `<z-badge>`:** `AppBadgeComponent` bound `<z-badge [class]="badgeClasses()">` while `ZardBadgeComponent` also bound `host: { '[class]': 'classes()' }`, causing class churn when `tone()` flipped (`ACTIVE` ↔ `HALTED`, `FAILED` → `SENT`), amplified by `transition-all`.
+  3. **Double-icon loading expansion & oversized `sm` select trigger:** `[zLoading]` prepended a spinner icon beside existing icons on `Poll Feed Now`, `Retry`, and `Test` (+16–18px width jump), and `selectTriggerVariants` kept `text-sm py-2` (`14px` + `16px` padding) inside a `28px` `data-[size=sm]:h-7` trigger.
+- **Fixes & Verification:**
+  - Replaced `transition-all` with property-scoped transitions (`transition-colors` / `transition-[color,background-color,border-color,opacity,box-shadow]`) across all Zard variants.
+  - Added `zClass` input on `ZardBadgeComponent` and switched `AppBadgeComponent` to `<z-badge [zClass]="badgeClasses()">` so the host has a single atomic class owner.
+  - Swapped/spun icons in place on `Refresh`, `Poll Feed Now`, `Retry`, and `Test` so button widths stay 100% constant during async actions.
+  - Added `data-[size=sm]:py-1 data-[size=sm]:text-xs` to `selectTriggerVariants`.
+  - Added dynamic status-flip regression test in `app-badge.component.spec.ts` (`17/17` Karma tests passing) and re-verified live in Chrome: **`CLS = 0.00`**, **0 `CLSCulprits`**, `10px / h-5` locked on badges across Kill Switch toggles, and `12px / py-1` on `sm` selects.
+
+
 
 
 

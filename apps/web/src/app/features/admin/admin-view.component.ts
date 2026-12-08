@@ -86,8 +86,19 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
           </p>
         </div>
 
-        <button z-button type="button" zType="outline" zSize="sm" (click)="state.refreshAll()">
-          <ng-icon name="lucideRefreshCw" class="size-3.5" />
+        <button
+          z-button
+          type="button"
+          zType="outline"
+          zSize="sm"
+          [disabled]="state.loading()"
+          (click)="state.refreshAll()"
+        >
+          <ng-icon
+            name="lucideRefreshCw"
+            class="size-3.5"
+            [class.animate-spin]="state.loading()"
+          />
           Refresh
         </button>
       </div>
@@ -176,7 +187,9 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
               [zLoading]="pollingUsgs()"
               (click)="pollUsgsNow()"
             >
-              <ng-icon name="lucideActivity" class="size-3.5" />
+              @if (!pollingUsgs()) {
+                <ng-icon name="lucideActivity" class="size-3.5" />
+              }
               Poll Feed Now
             </button>
           </div>
@@ -474,10 +487,14 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                           type="button"
                           zType="default"
                           zSize="xs"
-                          [zLoading]="retryingId() === row.id"
+                          [disabled]="retryingId() === row.id"
                           (click)="retryDelivery(row)"
                         >
-                          <ng-icon name="lucideRotateCcw" class="size-3" />
+                          <ng-icon
+                            name="lucideRotateCcw"
+                            class="size-3"
+                            [class.animate-spin]="retryingId() === row.id"
+                          />
                           Retry
                         </button>
                       }

@@ -198,6 +198,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Refined dark-mode variants across `button.variants.ts` (added `<button>` hover + tactile dark top highlight on primary buttons and crisp `#1a1d27`/hairline borders on outline/secondary buttons), `switch.variants.ts` + `switch.component.ts` (sky-blue ON track with crisp white thumb; muted `white/10` OFF track with slate-400 thumb), `checkbox.variants.ts`, `segmented-control.component.ts`, and the sidebar theme toggle button.
   - Verified live in Chrome across both Dark Mode (ON/OFF toggles, primary/outline buttons, checkboxes) and Light Mode, refreshed screenshots `01`, `02`, and `05`, and confirmed 0 console/DevTools warnings.
 
+---
+
+## Prompt #015 — Fixing Admin Console Button & Badge Text-Size Jumps on Transitions
+- **Timestamp:** 2026-12-08 11:55 (+01:00)
+- **Phase:** Post-M5 Transition & Layout Stability Bugfix
+- **Prompt (verbatim):**
+  > in admin console there are text size jumps in buttons and badges during skeleton and data switches
+- **Intent:** Identify and eliminate visible text-size and width jumps on Admin Console buttons and badges during skeleton-to-data hydration and live data switches (Kill Switch toggles, refreshes, USGS polls, retries, and filter changes).
+- **AI Output Summary:**
+  - Investigated live in Chrome DevTools (`get_css_styles` + Performance Trace) and pinpointed 3 root causes (`CV-025`): (1) `transition-all` on Zard `button`, `badge`, `switch`, and `input-group` variants animated `font-size`, `line-height`, `padding`, and `width` over `150ms` during mount and class updates; (2) `<z-badge [class]="badgeClasses()">` in `AppBadgeComponent` collided with `ZardBadgeComponent`'s own `host: { '[class]': 'classes()' }` binding on tone switches; (3) `[zLoading]` injected a second spinner icon beside existing icons on `Refresh`/`Poll Feed Now`/`Retry`/`Test`, widening buttons by `+16–18px`, and `<z-select zSize="sm">` rendered `14px` / `py-2` inside a `28px` box.
+  - Replaced `transition-all` with property-scoped transitions (`transition-colors` / `transition-[color,background-color,border-color,opacity,box-shadow]`), added a dedicated `zClass` input on `ZardBadgeComponent` used by `AppBadgeComponent`, prevented double-icon button widening on all loading buttons, fixed `z-select[zSize="sm"]` (`text-xs py-1`), added dynamic badge status-flip regression tests, and re-verified `CLS = 0.00` with `0 CLSCulprits` in Chrome.
+
+
 
 
 
