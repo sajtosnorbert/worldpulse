@@ -50,3 +50,19 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **AI Output Summary:**
   - Initialized git repository on `main`, created `.gitignore` (excluding `task/`, build outputs, local DB files), `docs/00-plan-of-attack.md`, `docs/ai-process/prompt-log.md`, and `docs/ai-process/critique-and-validation.md`.
   - Discovered git `user.name` and `user.email` were not configured on this machine before attempting the first commit.
+
+---
+
+## Prompt #004 — Git Author Setup & Proceeding to Milestone 1
+- **Timestamp:** 2026-12-08 10:20 (+01:00)
+- **Phase:** Milestone 0 → Milestone 1 (Framing, Architecture & ADRs)
+- **Prompt (verbatim):**
+  > 1. Sajtos Norbert, sajtos.norbert@gmail.com
+  > 2. megfelelő
+- **Intent:** Provide git author details for Milestone 0 commit and approve moving directly into Milestone 1 design artifacts.
+- **AI Output Summary:**
+  - Configured local git author and committed Milestone 0 (`d9d8357`).
+  - Ran empirical preflight checks (`docs/ai-process/scratch/preflight-check.cjs`) confirming `node:sqlite` (`DatabaseSync`) on Node v25.7.0 and capturing a live USGS Earthquake GeoJSON sample (`docs/ai-process/scratch/usgs-sample.json`).
+  - Produced `docs/01-problem-framing.md`, `docs/02-architecture.md`, and `docs/decisions/ADR-001` through `ADR-004`.
+- **Verification Note:** Inspecting the real USGS payload caught that `properties.alert` is `null` on most M4.5–M5.5 events and `geometry.coordinates` uses `[lng, lat, depth]` order (logged as CV-004).
+
