@@ -11,6 +11,7 @@
     "sourceMap": true,
     "outDir": "./dist",
     "baseUrl": "./",
+    "typeRoots": ["./node_modules/@types"],
     "strict": true,
     "strictPropertyInitialization": false,
     "skipLibCheck": true,

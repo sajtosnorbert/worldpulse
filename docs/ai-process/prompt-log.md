@@ -360,5 +360,19 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Ran a full headless Chrome CDP runtime audit (`Runtime.consoleAPICalled`, `Runtime.exceptionThrown`, `Log.entryAdded`, `Network.responseReceived`, `Network.loadingFailed`) across `/login`, `/rules`, `/inbox`, `/events`, `/channels`, `/admin`, modals, `<z-select>` dropdowns, tooltips, persona switching, and Sign Out.
   - Caught and fixed a real `401 Unauthorized` console error during Sign Out (`CV-032`): `AuthService.logout()` previously cleared `this.token()` before invoking `POST /api/auth/logout`, stripping the Bearer header. Reordered revocation before local session cleanup, skipped redundant server revocation on expired-401 sign-outs, added a Karma regression test (`21/21` passing), and verified **0 console/network errors** across the entire re-run.
 
+---
+
+## Prompt #028 — Workspace-Wide TypeScript & IDE `tsserver` Error Audit
+- **Timestamp:** 2026-12-08 13:26 (+01:00)
+- **Phase:** Post-M5 Type-Safety & Monorepo Hygiene
+- **Prompt (verbatim):**
+  > there are typescript check errors in the codebase, check and fix them
+- **Intent:** Audit every TypeScript file and `tsconfig` across the monorepo (including `tsserver` and Angular strict template checks from workspace root) and eliminate all TypeScript errors.
+- **AI Output Summary:**
+  - Ran `tsserver`, TypeScript Compiler API from workspace root, Angular `performCompilation` with `extendedDiagnostics`, and `--noUnusedLocals --noUnusedParameters` across all 154 `.ts` files (`CV-033`).
+  - Added `packages/shared/tsconfig.json` (fixing 4 ES5-fallback `TS2339` errors in `packages/shared/src/constants.ts`), added `"typeRoots": ["./node_modules/@types"]` to `apps/api/tsconfig.json` and `apps/web/tsconfig.json` (fixing 115 Jest + 78 Jasmine root-resolution errors), removed the accidental circular `"world-alert-platform": "file:../.."` dependency & junctions in `apps/api` and `packages/shared`, cleaned up 2 `TS6133` unused-local errors in `select.component.ts`, and added a root `npm run typecheck` script.
+  - Verified 0 TypeScript errors across all 154 files, 0 Angular template errors, `23/23` Jest tests, `21/21` Karma tests, and clean production builds.
+
+
 
 

@@ -499,7 +499,7 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
     }
   }
 
-  private navigateTo(element: ZardSelectItemComponent, index: number): void {
+  private navigateTo(_element: ZardSelectItemComponent, index: number): void {
     if (!this.hoverNavigationEnabled) {
       return;
     }
@@ -1050,13 +1050,6 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
     const button = this.elementRef.nativeElement.querySelector('button');
     if (button) {
       button.focus();
-    }
-  }
-
-  private blurButton() {
-    const button = this.elementRef.nativeElement.querySelector('button');
-    if (button) {
-      button.blur();
     }
   }
 

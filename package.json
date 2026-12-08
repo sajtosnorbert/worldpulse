@@ -11,6 +11,7 @@
     "build:api": "npm run build:shared && npm --prefix apps/api run build",
     "build:web": "npm run build:shared && npm --prefix apps/web run build",
     "test:api": "npm run build:shared && npm --prefix apps/api test",
-    "test:web": "npm run build:shared && npm --prefix apps/web test -- --watch=false --browsers=ChromeHeadless"
+    "test:web": "npm run build:shared && npm --prefix apps/web test -- --watch=false --browsers=ChromeHeadless",
+    "typecheck": "npm run build:shared && npx --prefix packages/shared tsc --noEmit -p packages/shared/tsconfig.json && npx --prefix apps/api tsc --noEmit -p apps/api/tsconfig.json && npx --prefix apps/web tsc --noEmit -p apps/web/tsconfig.app.json && npx --prefix apps/web tsc --noEmit -p apps/web/tsconfig.spec.json"
   }
 }
