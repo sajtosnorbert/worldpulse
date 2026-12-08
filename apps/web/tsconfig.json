@@ -23,6 +23,9 @@
     "paths": {
       "@/*": [
         "./src/app/*"
+      ],
+      "@world-alert/shared": [
+        "../../packages/shared/src/index.ts"
       ]
     }
   },
