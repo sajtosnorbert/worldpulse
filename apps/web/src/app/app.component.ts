@@ -487,6 +487,10 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     void this.auth.loadDemoAccounts();
     if (this.auth.isAuthenticated()) {
+      const savedTheme = this.auth.user()?.theme;
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        this.state.applyTheme(savedTheme);
+      }
       void this.state.refreshAll();
       this.state.connectRealtime();
     }

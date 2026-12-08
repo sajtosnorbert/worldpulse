@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AppStateService } from '@/core/services/app-state.service';
@@ -87,5 +87,36 @@ describe('AppComponent, Auth Guards & Routing', () => {
 
     await router.navigateByUrl('/unknown-section');
     expect(router.url).toBe('/rules');
+  });
+
+  it('applies saved per-user theme on init and persists theme toggles via PATCH /api/auth/preferences', () => {
+    const auth = TestBed.inject(AuthService);
+    const state = TestBed.inject(AppStateService);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    auth.persistSession('tok-alex', {
+      id: 'user-demo-1',
+      email: 'alex@worldpulse.dev',
+      name: 'Alex Rivera',
+      title: 'Risk & Seismic Analyst',
+      role: 'user',
+      initials: 'AR',
+      theme: 'light',
+    });
+
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    expect(state.theme()).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBeFalse();
+
+    state.toggleTheme();
+    expect(state.theme()).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBeTrue();
+
+    const prefReq = httpMock.expectOne('/api/auth/preferences');
+    expect(prefReq.request.method).toBe('PATCH');
+    expect(prefReq.request.body).toEqual({ theme: 'dark' });
+    prefReq.flush({ ...auth.user()!, theme: 'dark' });
   });
 });

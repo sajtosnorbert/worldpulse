@@ -66,6 +66,11 @@ export class AuthService {
     this.writeStorage(USER_KEY, JSON.stringify(user));
   }
 
+  updateStoredUser(user: AuthUser): void {
+    this.user.set(user);
+    this.writeStorage(USER_KEY, JSON.stringify(user));
+  }
+
   clearSession(): void {
     this.token.set(null);
     this.user.set(null);

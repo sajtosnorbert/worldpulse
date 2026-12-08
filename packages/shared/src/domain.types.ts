@@ -4,6 +4,7 @@ export type EventSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type DeliveryStatus = 'sent' | 'failed' | 'suppressed';
 export type MetricField = 'magnitude' | 'percentChange';
 export type UserRole = 'user' | 'admin';
+export type ThemePreference = 'dark' | 'light';
 export type LiveSourceKey = 'usgs_earthquake' | 'bbc_world_news' | 'coingecko_markets';
 
 export interface AuthUser {
@@ -13,6 +14,7 @@ export interface AuthUser {
   title: string;
   role: UserRole;
   initials: string;
+  theme?: ThemePreference;
 }
 
 export interface DemoAccountHint extends AuthUser {

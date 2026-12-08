@@ -1,6 +1,6 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import type { AuthResponse, AuthUser, DemoAccountHint } from '@world-alert/shared';
+import type { AuthResponse, AuthUser, DemoAccountHint, ThemePreference } from '@world-alert/shared';
 import { DEMO_ACCOUNTS, SqliteService } from '../database/sqlite.service';
 
 interface UserRow {
@@ -11,6 +11,7 @@ interface UserRow {
   title: string;
   role: 'user' | 'admin';
   initials: string;
+  theme?: string | null;
   created_at: string;
 }
 
@@ -72,6 +73,21 @@ export class AuthService {
     return row ? this.mapUser(row) : null;
   }
 
+  updateTheme(userId: string, theme: ThemePreference): AuthUser {
+    if (theme !== 'dark' && theme !== 'light') {
+      throw new BadRequestException('Theme must be either "dark" or "light".');
+    }
+    this.sqlite.connection
+      .prepare('UPDATE users SET theme = ? WHERE id = ?')
+      .run(theme, userId);
+
+    const updated = this.getUserById(userId);
+    if (!updated) {
+      throw new UnauthorizedException('User account not found.');
+    }
+    return updated;
+  }
+
   private verifyPassword(password: string, storedHash: string): boolean {
     const [salt, hex] = storedHash.split(':');
     if (!salt || !hex) return false;
@@ -89,6 +105,7 @@ export class AuthService {
       title: row.title,
       role: row.role,
       initials: row.initials,
+      theme: row.theme === 'light' ? 'light' : 'dark',
     };
   }
 }

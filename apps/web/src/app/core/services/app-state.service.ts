@@ -105,16 +105,29 @@ export class AppStateService implements OnDestroy {
     void this.router?.navigate(['/', section]);
   }
 
-  toggleTheme(): void {
-    const next: ThemeMode = this.theme() === 'dark' ? 'light' : 'dark';
-    this.theme.set(next);
+  applyTheme(mode: ThemeMode): void {
+    this.theme.set(mode);
     if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', next === 'dark');
+      document.documentElement.classList.toggle('dark', mode === 'dark');
     }
     try {
-      localStorage.setItem('wp-theme', next);
+      localStorage.setItem('wp-theme', mode);
     } catch {
       // ignore storage errors in restricted environments
+    }
+  }
+
+  toggleTheme(): void {
+    const next: ThemeMode = this.theme() === 'dark' ? 'light' : 'dark';
+    this.applyTheme(next);
+    if (this.auth.isAuthenticated()) {
+      firstValueFrom(this.api.updatePreferences({ theme: next }))
+        .then((updatedUser) => {
+          this.auth.updateStoredUser(updatedUser);
+        })
+        .catch(() => {
+          // Keep optimistic local theme if offline
+        });
     }
   }
 
@@ -133,6 +146,7 @@ export class AppStateService implements OnDestroy {
     try {
       this.disconnectRealtime();
       const res = await this.auth.login(acc.email, acc.password);
+      this.applyTheme(res.user.theme ?? 'dark');
       this.resetForAccountSwitch();
       const target = res.user.role === 'admin' ? '/admin' : '/rules';
       await this.router?.navigateByUrl(target);

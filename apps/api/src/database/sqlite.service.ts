@@ -97,6 +97,7 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
         title TEXT NOT NULL,
         role TEXT NOT NULL,
         initials TEXT NOT NULL,
+        theme TEXT NOT NULL DEFAULT 'dark',
         created_at TEXT NOT NULL
       );
 
@@ -197,6 +198,7 @@ export class SqliteService implements OnModuleInit, OnModuleDestroy {
     `);
 
     // Safe additive migrations for existing SQLite files created before v2 columns
+    this.ensureColumn('users', 'theme', "TEXT NOT NULL DEFAULT 'dark'");
     this.ensureColumn('alert_rules', 'region_filter', 'TEXT');
     this.ensureColumn('deliveries', 'read_at', 'TEXT');
   }

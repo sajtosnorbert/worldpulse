@@ -26,6 +26,7 @@ import type {
   SimulatorPreset,
   UpdateAlertRuleDto,
   UpdateAutoPollDto,
+  UpdatePreferencesDto,
   UpdateUserChannelDto,
   UserChannel,
   WorldEvent,
@@ -48,6 +49,10 @@ export class AlertApiService {
 
   getMe(): Observable<AuthUser> {
     return this.http.get<AuthUser>(`${this.baseUrl}/auth/me`);
+  }
+
+  updatePreferences(payload: UpdatePreferencesDto): Observable<AuthUser> {
+    return this.http.patch<AuthUser>(`${this.baseUrl}/auth/preferences`, payload);
   }
 
   logout(): Observable<{ loggedOut: boolean }> {

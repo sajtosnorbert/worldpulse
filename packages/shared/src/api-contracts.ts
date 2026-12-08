@@ -9,12 +9,17 @@ import type {
   MetricField,
   RuleCategory,
   SourceRunRecord,
+  ThemePreference,
   WorldEvent,
 } from './domain.types';
 
 export interface LoginRequestDto {
   email: string;
   password: string;
+}
+
+export interface UpdatePreferencesDto {
+  theme: ThemePreference;
 }
 
 export interface AuthResponse {

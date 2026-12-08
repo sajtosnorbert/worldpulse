@@ -1,9 +1,8 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { LoginRequestDto } from '@world-alert/shared';
+import type { AuthUser, LoginRequestDto, UpdatePreferencesDto } from '@world-alert/shared';
 import { AuthenticatedRequest, CurrentUser, StrictAuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
-import type { AuthUser } from '@world-alert/shared';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -27,6 +26,13 @@ export class AuthController {
   @ApiOperation({ summary: 'Return the currently authenticated user profile' })
   me(@CurrentUser() user: AuthUser) {
     return user;
+  }
+
+  @UseGuards(StrictAuthGuard)
+  @Patch('preferences')
+  @ApiOperation({ summary: 'Persist per-user UI preferences (such as light/dark theme)' })
+  updatePreferences(@CurrentUser() user: AuthUser, @Body() dto: UpdatePreferencesDto) {
+    return this.authService.updateTheme(user.id, dto?.theme);
   }
 
   @UseGuards(StrictAuthGuard)

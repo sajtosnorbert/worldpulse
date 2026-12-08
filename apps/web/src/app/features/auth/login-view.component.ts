@@ -228,6 +228,7 @@ export class LoginViewComponent implements OnInit {
     this.submitting.set(true);
     try {
       const res = await this.auth.login(this.email(), this.password());
+      this.state.applyTheme(res.user.theme ?? 'dark');
       await this.finishLogin(res.user.role);
     } catch {
       this.error.set('Invalid email or password. Try one of the demo accounts below.');

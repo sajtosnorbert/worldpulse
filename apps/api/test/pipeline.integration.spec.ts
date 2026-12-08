@@ -307,6 +307,22 @@ describe('Alerting Pipeline Integration (in-memory node:sqlite)', () => {
     expect(authService.resolveSession(mayaSession.token)).toBeNull();
   });
 
+  it('persists light/dark theme preferences independently per user', () => {
+    const alexSession = authService.login('alex@worldpulse.dev', 'demo1234');
+    const mayaSession = authService.login('maya@worldpulse.dev', 'demo1234');
+
+    expect(alexSession.user.theme).toBe('dark');
+    expect(mayaSession.user.theme).toBe('dark');
+
+    const updatedAlex = authService.updateTheme(alexSession.user.id, 'light');
+    expect(updatedAlex.theme).toBe('light');
+
+    // Re-login confirms Alex gets 'light' while Maya stays 'dark'
+    expect(authService.login('alex@worldpulse.dev', 'demo1234').user.theme).toBe('light');
+    expect(authService.login('maya@worldpulse.dev', 'demo1234').user.theme).toBe('dark');
+    expect(() => authService.updateTheme(alexSession.user.id, 'neon' as 'dark')).toThrow();
+  });
+
   it('parses BBC World RSS XML and CoinGecko market snapshots deterministically', () => {
     const sampleXml = `
       <rss><channel>

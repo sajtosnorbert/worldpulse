@@ -295,6 +295,20 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **AI Output Summary:**
   - Reused `severityAccentBarClass()` from `ui-helpers.ts` in `InboxViewComponent` (`inbox-view.component.ts`) on the `w-[3px]` left border (`opacity-100` when selected, `opacity-30 group-hover:opacity-85` on hover).
 
+---
+
+## Prompt #023 — Per-User Persisted Light/Dark Theme Preference
+- **Timestamp:** 2026-12-08 12:56 (+01:00)
+- **Phase:** Post-M5 Multi-User Personalization
+- **Prompt (verbatim):**
+  > save the light/dark mode setting for each user
+- **Intent:** Persist each user's Light/Dark theme preference in SQLite so signing in or switching demo personas automatically restores that user's chosen theme.
+- **AI Output Summary:**
+  - Extended `AuthUser` in `@world-alert/shared` with `theme?: 'dark' | 'light'` and added `UpdatePreferencesDto`.
+  - Added `users.theme` column (plus safe additive migration for existing SQLite DBs) and `PATCH /api/auth/preferences` (`StrictAuthGuard`) in `AuthController`/`AuthService`.
+  - Updated Angular `AppStateService`, `AuthService`, `LoginViewComponent`, and `AppComponent` to apply `user.theme` on sign-in, persona switch, and reload, and persist toggles via `PATCH /api/auth/preferences` while keeping `localStorage` synced to prevent reload FOUC. Added Jest + Karma tests verifying per-user theme isolation.
+
+
 
 
 
