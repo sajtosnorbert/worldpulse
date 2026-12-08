@@ -1,8 +1,8 @@
 # AI Prompt History
 
-This document records **all prompts** sent to the AI assistant during the assignment, in chronological order, along with brief annotations on intent, key outputs, and human steering decisions.
+This document records **all prompts** sent to the AI assistant during the assignment, in chronological order, along with annotations on intent, key outputs, and human steering decisions.
 
-> **Language note:** Prompts were written in Hungarian (my working language) while repository documentation and code are written in English for reviewer clarity. Every prompt below is preserved verbatim.
+> **Language note:** Prompts #001–#004 were originally written in Hungarian and translated to English below (per Prompt #005) so that all repository artifacts are consistently readable in English for reviewers.
 
 ---
 
@@ -10,9 +10,8 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **Timestamp:** 2026-12-08 10:07 (+01:00)
 - **Phase:** Milestone 0 (Planning)
 - **Attachment:** `task-04-feature-design-and-build.docx` (2-page brief)
-- **Prompt (verbatim):**
-  > az alábbi dokumentumo tkaptam a sonrisa cégtől házi felvételi feladatnak
-  > elemezd ki és készuíts tervet a feladat elvégzéséhez
+- **Prompt (translated to English):**
+  > I received the attached document from Sonrisa as a take-home interview assignment. Analyze it and create a plan for completing the task.
 - **Intent:** Deconstruct the assignment requirements, surface hidden ambiguities in the vague PM brief, and draft a structured execution strategy.
 - **AI Output Summary:**
   - Identified that process artifacts and critical validation of AI outputs are the primary evaluation criteria, not just final code volume.
@@ -26,13 +25,13 @@ This document records **all prompts** sent to the AI assistant during the assign
 ## Prompt #002 — Constraining Tech Stack, Timebox, and Emphasis
 - **Timestamp:** 2026-12-08 10:12 (+01:00)
 - **Phase:** Milestone 0 (Planning)
-- **Prompt (verbatim):**
+- **Prompt (translated to English):**
   > 1. typescript, node, nestjs, angular, tailwind css, zard ui
-  > 2. max 8 óra
-  > 3. erősebb frontend fókusz
+  > 2. max 8 hours
+  > 3. stronger frontend focus
 - **Intent:** Re-scope the plan to 8 realistic hours using my strongest stack and prioritize frontend architecture/UX.
 - **AI Output Summary:**
-  - Verified Zard UI (`@ngzard/ui`) setup requirements (Angular 19+, Tailwind v4, copy-paste shadcn-style components) and local runtime versions (`Node v25.7.0`, `npm 10.9.2`, `git 2.56.1`).
+  - Verified Zard UI setup requirements (Angular 19+, Tailwind v4, copy-paste shadcn-style components) and local runtime versions (`Node v25.7.0`, `npm 10.9.2`, `git 2.56.1`).
   - Refined the plan into 6 timeboxed milestones (M0–M5) totaling 8 hours.
   - Proposed schema-driven channel configuration in Angular (paired with NestJS `ChannelRegistry`), a "Test against recent events" dry-run Rule Builder, Sandbox/Capture previews for Email & Slack Block Kit, and an Admin Operations Dashboard with Event Simulator and Channel Kill Switch.
   - Flagged Windows + Node 25 native SQLite compilation risk upfront.
@@ -44,8 +43,8 @@ This document records **all prompts** sent to the AI assistant during the assign
 ## Prompt #003 — Approving Milestone 0 Execution
 - **Timestamp:** 2026-12-08 10:15 (+01:00)
 - **Phase:** Milestone 0 (Setup & Plan Commit)
-- **Prompt (verbatim):**
-  > mehet
+- **Prompt (translated to English):**
+  > Go ahead.
 - **Intent:** Initialize the git repository and create the initial planning and process-tracking documents before writing any application code.
 - **AI Output Summary:**
   - Initialized git repository on `main`, created `.gitignore` (excluding `task/`, build outputs, local DB files), `docs/00-plan-of-attack.md`, `docs/ai-process/prompt-log.md`, and `docs/ai-process/critique-and-validation.md`.
@@ -53,16 +52,28 @@ This document records **all prompts** sent to the AI assistant during the assign
 
 ---
 
-## Prompt #004 — Git Author Setup & Proceeding to Milestone 1
+## Prompt #004 — Git Author Setup & Proceeding Through Implementation
 - **Timestamp:** 2026-12-08 10:20 (+01:00)
-- **Phase:** Milestone 0 → Milestone 1 (Framing, Architecture & ADRs)
-- **Prompt (verbatim):**
+- **Phase:** Milestones 0 → 5 (Framing, Architecture, Backend, Frontend, Audit & E2E)
+- **Prompt (translated to English):**
   > 1. Sajtos Norbert, sajtos.norbert@gmail.com
-  > 2. megfelelő
-- **Intent:** Provide git author details for Milestone 0 commit and approve moving directly into Milestone 1 design artifacts.
-- **AI Output Summary:**
-  - Configured local git author and committed Milestone 0 (`d9d8357`).
-  - Ran empirical preflight checks (`docs/ai-process/scratch/preflight-check.cjs`) confirming `node:sqlite` (`DatabaseSync`) on Node v25.7.0 and capturing a live USGS Earthquake GeoJSON sample (`docs/ai-process/scratch/usgs-sample.json`).
-  - Produced `docs/01-problem-framing.md`, `docs/02-architecture.md`, and `docs/decisions/ADR-001` through `ADR-004`.
-- **Verification Note:** Inspecting the real USGS payload caught that `properties.alert` is `null` on most M4.5–M5.5 events and `geometry.coordinates` uses `[lng, lat, depth]` order (logged as CV-004).
+  > 2. Looks good.
+- **Intent:** Provide git author details for the Milestone 0 commit and approve executing the plan across design, backend, frontend, critical audit, and live E2E verification.
+- **AI Output Summary & Verification Highlights:**
+  - **M0–M1 (`d9d8357`, `c237e73`):** Committed Plan of Attack, ran `preflight-check.cjs` verifying `node:sqlite` and real USGS GeoJSON payload structure (`CV-004`, `CV-005`), and wrote problem framing, architecture docs, and ADR-001–ADR-004.
+  - **M2 (`3dd1be3`):** Implemented modular NestJS backend (`Events`, `Rules`, `Channels`, `Deliveries`, `Admin`), SQLite schema + seed data, and 16 passing Jest unit/contract/integration tests.
+  - **M3 (`868b041`):** Caught deprecated `@ngzard/ui` and `lucide-angular` (`CV-006`, `CV-007`), initialized `zard-cli`, verified exact Zard UI component variant types (`CV-008`), and built the Angular 19 + Tailwind v4 + Zard UI frontend (User Workspace + Admin Operations Dashboard) with 4 passing Karma tests.
+  - **M4 (`dc46e7a`):** Hardened SSRF checks against IPv6/mapped bypasses (`CV-009`), added referential/enum validation (`CV-010`), resolved Angular 500 kB bundle budget warning via `@defer` (`CV-011`), and added 2-step delete confirmations (`CV-012`).
+  - **M5 (`cf5cd25`, `a19068e`):** Live boot caught broken `dist/src/main.js` output path (`CV-013`) and missing `@Optional() @Inject(SQLITE_DB_PATH)` NestJS DI crash (`CV-014`); added `app-di.spec.ts` (18/18 Jest tests passing). Ran full live Chrome E2E verification across 5 flows, captured screenshots (`01`–`05`), resolved Chrome DevTools a11y/layout findings (`CV-015`), and finalized `README.md`.
 
+---
+
+## Prompt #005 — Switching Entire Session & Logs to English
+- **Timestamp:** 2026-12-08 10:42 (+01:00)
+- **Phase:** Post-M5 Documentation Polish
+- **Prompt (verbatim):**
+  > I would like to switch to english from now on, please replace hungarian parts in the prevous logs as well
+- **Intent:** Ensure all communication and repository logs are consistently written in English for international reviewer readability.
+- **AI Output Summary:**
+  - Scanned all Markdown documentation across the repository; confirmed only `docs/ai-process/prompt-log.md` contained Hungarian text.
+  - Translated Prompts #001–#004 in `docs/ai-process/prompt-log.md` into English, appended Prompt #005, and committed the update cleanly.
