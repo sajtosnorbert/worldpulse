@@ -108,4 +108,18 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Created `packages/shared` (`@world-alert/shared`) with dual CJS + ESM + `.d.ts` output and linked it cleanly via local `file:../../packages/shared` dependencies (preserving isolated `node_modules` between NestJS 11 and Angular 19).
   - Removed the duplicated model files and refactored all backend & frontend services, controllers, components, and tests to import from `@world-alert/shared`.
 
+---
+
+## Prompt #008 — Diagnosing & Fixing Dev API Startup Error
+- **Timestamp:** 2026-12-08 11:08 (+01:00)
+- **Phase:** Post-M5 Local Smoke Check
+- **Prompt (verbatim):**
+  > the api endpoint is not working currently, check for startup errors
+- **Intent:** Identify and resolve why starting the API locally failed.
+- **AI Output Summary:**
+  - Reproduced the failure on `npm run dev:api`: `tsx watch src/main.ts` uses `esbuild`, which fails on NestJS parameter decorators (`@Inject` / `emitDecoratorMetadata` not supported by esbuild) — masked earlier because live E2E tests booted `tsc`-compiled `dist/main.js` instead of `dev:api`.
+  - Replaced `tsx` with `@nestjs/cli` (`nest start --watch`) + `apps/api/nest-cli.json` pointing to `tsconfig.build.json`.
+  - Verified `npm run dev:api` boots cleanly on port 3000 and serves live HTTP requests (`200` on `/api/rules`, `/api/channels/types`, `/api/admin/overview` with admin header; `403` without).
+
+
 

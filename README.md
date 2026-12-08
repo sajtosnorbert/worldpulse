@@ -18,7 +18,7 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
    - [ADR-002: Defining "Something Important" & Hybrid Event Sources](docs/decisions/ADR-002-importance-model-and-event-sources.md)
    - [ADR-003: Pluggable Channel Registry, Schema-Driven UI & Delivery Guarantees](docs/decisions/ADR-003-channel-extensibility-and-delivery-guarantees.md)
    - [ADR-004: Auth Boundary & Admin Operations Scope](docs/decisions/ADR-004-auth-boundary-and-admin-scope.md)
-5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **16 concrete verification entries (CV-001 to CV-016)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS schema surprises, NestJS DI crashes, bundle budget fixes, Chrome DevTools a11y findings, and a human-directed UX/visual overhaul rejecting generic AI card layouts.
+5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **18 concrete verification entries (CV-001 to CV-018)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS schema surprises, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y findings, and a human-directed UX/visual overhaul.
 6. **[Complete Prompt History (`docs/ai-process/prompt-log.md`)](docs/ai-process/prompt-log.md)** — Verbatim log of prompts with intent, outputs, and steering notes.
 7. **[Scratch & Empirical Preflight Evidence (`docs/ai-process/scratch/`)](docs/ai-process/scratch/)** — Runtime `node:sqlite` + live USGS GeoJSON inspection script and captured real API sample.
 

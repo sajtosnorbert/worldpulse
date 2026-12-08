@@ -25,6 +25,7 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 | **CV-015** | M5 | Live Browser DevTools Audit | Inspected live app in Chrome DevTools @ 1440×900 | **Caught real a11y & layout polish issues:** 3 filter controls lacked `id`/`name`, `z-switch` controls used generic `"toggle switch"` screen-reader names, and minor card button baseline / grammar polish. Fixed all 4 items. |
 | **CV-016** | Post-M5 | Human UX & Design Critique | Candidate rejected initial UI as "too generic AI-generated" | **Full operational UX overhaul:** Benchmarked Better Stack, Datadog Monitors, Grafana Alerting & Linear; replaced card grids, top tabs, and prototype copy with a Left Sidebar Rail, Dual Theme (Dark default + Light toggle), hairline list rows, Inter + JetBrains Mono typography, and auto-updating Slide-Over Drawers. Added `color-scheme` after browser audit spotted light native scrollbars/checkboxes in dark mode. |
 | **CV-017** | Post-M5 | Shared Contracts Audit | Audited `apps/api` vs `apps/web` for duplicated types & DTOs | **Consolidated into `@world-alert/shared`:** Extracted mirrored domain models, API DTOs, and enum type guards into `packages/shared` (dual CJS/ESM build) instead of risky TS path aliases across `rootDir` boundaries. Also caught & removed stray `"world-alert-platform": "file:../.."` entry in `apps/web/package.json`. |
+| **CV-018** | Post-M5 | Dev Runner Verification | Human tested `npm run dev:api` locally and hit startup failure | **Caught `tsx`/esbuild incompatibility with NestJS decorators:** `tsx` does not support `emitDecoratorMetadata` and errored on `@Inject` parameter decorators (missed earlier because E2E ran `node dist/main.js`). Replaced `tsx` with `@nestjs/cli` (`nest start --watch`) + `nest-cli.json`, and verified live HTTP responses directly via `npm run dev:api`. |
 
 ---
 
@@ -146,6 +147,13 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Context:** Auditing `apps/api` and `apps/web` revealed near-identical type definitions (`domain.types.ts` vs `alert.models.ts`), duplicated request/response DTOs (`CreateAlertRuleDto`, `SimulateEventDto`, `RulePreviewResponse`, `AdminOverview`), and duplicated enum validation Sets across `RulesService` and `AdminController`.
 - **Technical Pitfall Avoided:** Pointing TypeScript `paths` directly to `../../packages/shared/src` would have broken NestJS's `rootDir: "./src"` (`TS6059`) and re-introduced the `dist/src/main.js` entrypoint bug from `CV-013`, while enabling root npm workspaces risked hoisting conflicts between NestJS 11 / TS 5.8 and Angular 19 / TS 5.7.
 - **Action Taken:** Created `packages/shared` (`@world-alert/shared`) with clean dual CJS/ESM + declaration builds linked via `file:../../packages/shared`, deleted both duplicated model directories, removed an accidental `"world-alert-platform": "file:../.."` dependency in `apps/web/package.json`, and verified all backend Jest (18/18) and frontend Karma (4/4) tests plus production builds pass cleanly.
+
+### CV-018 — Fixing Broken `npm run dev:api` (`tsx` / esbuild Incompatibility with NestJS Decorators)
+- **Phase:** Post-M5 Local Developer Verification
+- **Context:** When running `npm run dev:api` (`tsx watch src/main.ts`) locally, startup crashed immediately with `TransformError: Parameter decorators only work when experimental decorators are enabled` in `channel-registry.service.ts`.
+- **Root Cause:** `tsx` transpiles with `esbuild`, which does not support TypeScript's `emitDecoratorMetadata` (`design:paramtypes`) required by NestJS dependency injection. Earlier live browser verification booted the `tsc`-compiled `dist/main.js`, leaving the `start:dev` script untested.
+- **Action Taken:** Uninstalled `tsx`, installed `@nestjs/cli`, added `apps/api/nest-cli.json` wired to `tsconfig.build.json`, switched `start:dev` to `nest start --watch`, and verified `npm run dev:api` directly with live HTTP checks (`[200, 200, 403, 200]`).
+
 
 
 
