@@ -15,7 +15,11 @@ import { AppBadgeComponent, DeliveryStatusBadgeComponent } from '@/shared/ui/app
 import { NotificationPreviewComponent } from '@/shared/ui/notification-preview.component';
 import { AppSegmentedControlComponent } from '@/shared/ui/segmented-control.component';
 import { SeverityBadgeComponent } from '@/shared/ui/severity-badge.component';
-import { extractSingleSelectValue, type FilterOption } from '@/shared/ui/ui-helpers';
+import {
+  extractSingleSelectValue,
+  severityAccentBarClass,
+  type FilterOption,
+} from '@/shared/ui/ui-helpers';
 import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
 @Component({
@@ -137,11 +141,13 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   "
                 >
                   <span
-                    class="absolute inset-y-0 left-0 w-0.5 transition-colors"
+                    class="absolute inset-y-0 left-0 w-[3px] transition-opacity"
                     [class]="
-                      activeDelivery()?.id === item.id
-                        ? 'bg-sky-500'
-                        : 'bg-transparent group-hover:bg-sky-500/60 dark:group-hover:bg-sky-400/60'
+                      accentBar(item.eventSeverity) +
+                      ' ' +
+                      (activeDelivery()?.id === item.id
+                        ? 'opacity-100'
+                        : 'opacity-30 group-hover:opacity-85')
                     "
                     aria-hidden="true"
                   ></span>
@@ -266,6 +272,10 @@ export class InboxViewComponent {
   ];
 
   protected readonly asSingle = extractSingleSelectValue;
+
+  protected accentBar(severity: DeliveryRecord['eventSeverity']): string {
+    return severityAccentBarClass(severity ?? 'low');
+  }
 
   protected readonly filteredDeliveries = computed(() => {
     const f = this.statusFilter();

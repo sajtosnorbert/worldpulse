@@ -284,6 +284,18 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **AI Output Summary:**
   - Updated `InboxViewComponent` (`inbox-view.component.ts`) to always render the `absolute inset-y-0 left-0 w-0.5` accent bar with `bg-sky-500` when selected and `bg-transparent group-hover:bg-sky-500/60 dark:group-hover:bg-sky-400/60` on hover.
 
+---
+
+## Prompt #022 — Severity-Colored Left Border on Notification Inbox Items
+- **Timestamp:** 2026-12-08 12:54 (+01:00)
+- **Phase:** Post-M5 Visual Consistency Polish
+- **Prompt (verbatim):**
+  > the side border should reflect the level (medium, high, etc)
+- **Intent:** Color-code each Notification Inbox item's left accent bar by its event severity (`critical` rose, `high` amber, `medium` sky, `low` slate) consistent with Alert Rules and World Events, with subtle resting visibility, crisp hover highlight, and full selected prominence.
+- **AI Output Summary:**
+  - Reused `severityAccentBarClass()` from `ui-helpers.ts` in `InboxViewComponent` (`inbox-view.component.ts`) on the `w-[3px]` left border (`opacity-100` when selected, `opacity-30 group-hover:opacity-85` on hover).
+
+
 
 
 
