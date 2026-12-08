@@ -132,8 +132,8 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                   class="relative min-h-[96px] w-full px-4 py-3.5 text-left transition-colors space-y-1.5"
                   [class]="
                     activeDelivery()?.id === item.id
-                      ? 'bg-surface-subtle'
-                      : 'hover:bg-surface-subtle/50'
+                      ? 'bg-surface-subtle dark:bg-white/[0.06]'
+                      : 'hover:bg-accent/50 dark:hover:bg-white/[0.04]'
                   "
                 >
                   @if (activeDelivery()?.id === item.id) {

@@ -46,7 +46,7 @@ import {
 
       <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         @for (ev of filteredEvents(); track ev.id) {
-          <article class="relative flex min-h-[104px] flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-surface-subtle/60 sm:flex-row sm:items-start sm:justify-between">
+          <article class="relative flex min-h-[104px] flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-surface-subtle/80 dark:hover:bg-white/[0.03] sm:flex-row sm:items-start sm:justify-between">
             <span
               class="absolute inset-y-2 left-0 w-[3px] rounded-r-full"
               [class]="accentBar(ev.severity)"

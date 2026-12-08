@@ -262,6 +262,18 @@ This document records **all prompts** sent to the AI assistant during the assign
 - **AI Output Summary:**
   - Updated `NotificationPreviewComponent` (`notification-preview.component.ts`) Email card to use semantic theme surfaces (`bg-card dark:bg-background/60`, `bg-surface-subtle`, `border-border`, `text-foreground`, `text-muted-foreground`), replaced the raw `MIME / HTML` pill with reusable `<app-badge tone="neutral">`, and upgraded the `Open Source Event ↗` link to `<a z-button zSize="sm">` for consistent dark/light button styling.
 
+---
+
+## Prompt #020 — Hover Feedback Across Clickable Cards & Interactive Rows
+- **Timestamp:** 2026-12-08 12:50 (+01:00)
+- **Phase:** Post-M5 Interaction Polish
+- **Prompt (verbatim):**
+  > for the clickable cards add hover effect
+- **Intent:** Add crisp, clearly perceptible hover feedback in both Light and Dark modes on every clickable card and interactive list item without introducing layout shift.
+- **AI Output Summary:**
+  - Upgraded hover elevation, surface contrast (`hover:bg-accent/70 dark:hover:bg-white/[0.06]`), sky border highlights (`hover:border-sky-500/50 dark:hover:border-sky-400/50`), and subtle shadow across Demo Login account cards (`login-view.component.ts`), Admin Incident Simulator preset cards (`admin-view.component.ts`), Notification Inbox delivery items (`inbox-view.component.ts`), Rule Builder category/severity radio cards & destination checkbox rows (`rules-view.component.ts`), and list/table rows (`channels-view.component.ts`, `events-feed.component.ts`, `admin-view.component.ts`).
+
+
 
 
 

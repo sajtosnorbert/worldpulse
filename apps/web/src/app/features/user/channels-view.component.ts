@@ -124,7 +124,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
         <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           @for (ch of state.channels(); track ch.id) {
             <div
-              class="flex min-h-[68px] flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
+              class="flex min-h-[68px] flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/80 dark:hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-60]="!ch.isActive"
             >
               <div class="flex items-start gap-3 min-w-0">

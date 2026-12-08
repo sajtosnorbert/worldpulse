@@ -171,7 +171,7 @@ import {
         <div class="overflow-hidden rounded-lg border border-border bg-card divide-y divide-border">
           @for (rule of filteredRules(); track rule.id) {
             <div
-              class="group relative flex min-h-[70px] flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/70 sm:flex-row sm:items-center sm:justify-between"
+              class="group relative flex min-h-[70px] flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/80 dark:hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-60]="!rule.isActive"
             >
               <span
@@ -403,7 +403,7 @@ import {
                   [class]="
                     draft().category === cat.value
                       ? 'border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:border-sky-500/40 hover:bg-accent/50 hover:text-foreground dark:hover:bg-white/[0.05]'
                   "
                 >
                   <input
@@ -429,7 +429,7 @@ import {
                   [class]="
                     draft().minSeverity === sev
                       ? 'border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:border-sky-500/40 hover:bg-accent/50 hover:text-foreground dark:hover:bg-white/[0.05]'
                   "
                 >
                   <input
@@ -565,7 +565,7 @@ import {
           } @else {
             <div class="divide-y divide-border overflow-hidden rounded-lg border border-border">
               @for (ch of state.channels(); track ch.id) {
-                <div class="flex items-center justify-between gap-3 bg-background px-3 py-2.5 text-xs transition hover:bg-surface-subtle">
+                <div class="flex items-center justify-between gap-3 bg-background px-3 py-2.5 text-xs transition-colors hover:bg-accent/50 dark:hover:bg-white/[0.05]">
                   <z-checkbox
                     [zId]="'rule-ch-' + ch.id"
                     [ngModel]="draft().channelIds.includes(ch.id)"

@@ -318,7 +318,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                     type="button"
                     [disabled]="simulatingId() !== null"
                     (click)="injectPreset(preset)"
-                    class="group flex flex-col items-start gap-1.5 rounded-md border border-border bg-surface-subtle/60 p-3 text-left transition hover:border-sky-500/40 hover:bg-surface-subtle disabled:opacity-50"
+                    class="group flex flex-col items-start gap-1.5 rounded-md border border-border bg-surface-subtle/60 p-3 text-left transition-[color,background-color,border-color,box-shadow] hover:border-sky-500/50 hover:bg-accent/70 hover:shadow-xs dark:hover:border-sky-400/50 dark:hover:bg-white/[0.06] disabled:opacity-50"
                   >
                     <div class="flex w-full items-center justify-between gap-2">
                       <app-severity-badge [severity]="preset.severity" />
@@ -326,7 +326,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
                         {{ simulatingId() === preset.id ? 'Running...' : 'Trigger ↗' }}
                       </span>
                     </div>
-                    <span class="text-xs font-medium text-foreground leading-snug">
+                    <span class="text-xs font-medium text-foreground leading-snug transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-300">
                       {{ preset.label }}
                     </span>
                   </button>
@@ -623,7 +623,7 @@ import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
               </thead>
               <tbody z-table-body class="divide-y divide-border bg-card">
                 @for (row of filteredDeliveries(); track row.id) {
-                  <tr z-table-row class="transition-colors hover:bg-surface-subtle/60">
+                  <tr z-table-row class="transition-colors hover:bg-surface-subtle/80 dark:hover:bg-white/[0.04]">
                     <td z-table-cell data-label="Time" class="whitespace-nowrap px-4 py-3 font-mono text-[11px] tabular-nums text-muted-foreground">
                       {{ row.createdAt | date: 'MMM d, HH:mm' }}
                     </td>

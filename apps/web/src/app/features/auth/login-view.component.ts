@@ -133,7 +133,7 @@ import { AppBadgeComponent } from '@/shared/ui/app-badge.component';
                   type="button"
                   [disabled]="submitting()"
                   (click)="quickSignIn(acc)"
-                  class="group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/40 hover:bg-surface-subtle disabled:opacity-50"
+                  class="group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/70 px-3 py-2.5 text-left transition-[color,background-color,border-color,box-shadow] hover:border-sky-500/50 hover:bg-accent/70 hover:shadow-xs dark:hover:border-sky-400/50 dark:hover:bg-white/[0.06] disabled:opacity-50"
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
                     <div

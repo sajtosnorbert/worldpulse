@@ -244,6 +244,12 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
 - **Issue Flagged by User:** In `/inbox` (and Test Delivery / Admin Payload Inspector dialogs), the Email Message card inside `NotificationPreviewComponent` used hardcoded light palette classes (`bg-white`, `bg-slate-50`, `border-slate-200`, `text-slate-900`, `bg-slate-900`), leaving a bright white email frame on top of the Dark Mode workspace.
 - **Fix & Verification:** Replaced all hardcoded light classes in `apps/web/src/app/shared/ui/notification-preview.component.ts` with semantic tokens (`bg-card dark:bg-background/60`, `bg-surface-subtle`, `border-border`, `text-foreground`, `text-muted-foreground`), standardized `MIME / HTML` on `<app-badge tone="neutral">`, and upgraded the source link CTA to `<a z-button zSize="sm">`. Verified via `npm run build:web && npm run test:web`.
 
+### CV-030 — Enhancing Dark & Light Hover Contrast on Clickable Cards
+- **Phase:** Post-M5 Interaction Polish
+- **Root Cause:** On Dark Mode cards (`#11131a`), previous hovers transitioned from `bg-surface-subtle/60` (`#141720` at 60%) to `bg-surface-subtle` (`#141720` at 100%) — a luminance delta of less than 2%, making hover feedback nearly invisible on Simulator preset cards, Demo Account login cards, Inbox items, and Rule Builder option tiles.
+- **Fix & Verification:** Applied property-scoped transitions (`transition-[color,background-color,border-color,box-shadow]` / `transition-colors` — avoiding `transition-all`) with crisp `hover:border-sky-500/50 dark:hover:border-sky-400/50`, `hover:bg-accent/70 dark:hover:bg-white/[0.06]`, and subtle shadow/label tint across all clickable cards and list rows. Verified via `npm run build:web && npm run test:web`.
+
+
 
 
 
