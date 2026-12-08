@@ -29,6 +29,7 @@ import { AuthService } from '@/core/services/auth.service';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSkeletonComponent } from '@/shared/components/skeleton';
+import { ZardSonnerComponent } from '@/shared/components/sonner';
 import { ZardTooltipImports } from '@/shared/components/tooltip';
 import { AppViewSkeletonComponent } from '@/shared/ui/view-skeleton.component';
 
@@ -49,6 +50,7 @@ interface NavItem {
     ZardButtonComponent,
     ZardAlertComponent,
     ZardSkeletonComponent,
+    ZardSonnerComponent,
     ZardTooltipImports,
     AppViewSkeletonComponent,
   ],
@@ -72,6 +74,14 @@ interface NavItem {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <z-sonner
+      [theme]="state.theme()"
+      position="top-right"
+      [richColors]="true"
+      [closeButton]="true"
+      [duration]="4500"
+    />
+
     @if (!auth.isAuthenticated()) {
       <router-outlet />
     } @else {
@@ -422,49 +432,6 @@ interface NavItem {
             }
             <router-outlet (activate)="routeActivated.set(true)" />
           </main>
-        </div>
-
-        <!-- Top-Right Live Toasts -->
-        <div
-          aria-live="polite"
-          aria-atomic="false"
-          class="pointer-events-none fixed right-4 top-16 z-50 flex w-full max-w-sm flex-col gap-2"
-        >
-          @for (toast of state.toasts(); track toast.id) {
-            <div
-              role="status"
-              class="pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md"
-              [class]="
-                toast.kind === 'error'
-                  ? 'border-rose-500/30 bg-rose-950/90 text-rose-100 dark:bg-rose-950/90'
-                  : toast.kind === 'success'
-                    ? 'border-emerald-500/30 bg-card/95 text-foreground'
-                    : 'border-border bg-card/95 text-foreground'
-              "
-            >
-              <div class="flex items-start gap-2">
-                <span
-                  class="mt-1 size-1.5 shrink-0 rounded-full"
-                  [class]="
-                    toast.kind === 'error'
-                      ? 'bg-rose-400'
-                      : toast.kind === 'success'
-                        ? 'bg-emerald-500'
-                        : 'bg-sky-500'
-                  "
-                ></span>
-                <span>{{ toast.text }}</span>
-              </div>
-              <button
-                type="button"
-                aria-label="Dismiss notification"
-                (click)="state.dismissToast(toast.id)"
-                class="text-muted-foreground hover:text-foreground"
-              >
-                <ng-icon name="lucideX" class="size-3.5" />
-              </button>
-            </div>
-          }
         </div>
       </div>
     }

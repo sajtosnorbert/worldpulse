@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { authInterceptor } from '@/core/interceptors/auth.interceptor';
 import { AppStateService } from '@/core/services/app-state.service';
 import { AuthService } from '@/core/services/auth.service';
+import { ZardSonnerService } from '@/shared/components/sonner';
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
 
@@ -148,5 +149,28 @@ describe('AppComponent, Auth Guards & Routing', () => {
     await logoutPromise;
     expect(auth.token()).toBeNull();
     expect(auth.isAuthenticated()).toBeFalse();
+  });
+
+  it('dispatches all notification kinds through ZardSonnerService', () => {
+    const state = TestBed.inject(AppStateService);
+    const sonner = TestBed.inject(ZardSonnerService);
+
+    const successSpy = spyOn(sonner, 'success').and.returnValue('id-1');
+    const errorSpy = spyOn(sonner, 'error').and.returnValue('id-2');
+    const warningSpy = spyOn(sonner, 'warning').and.returnValue('id-3');
+    const infoSpy = spyOn(sonner, 'info').and.returnValue('id-4');
+    const dismissSpy = spyOn(sonner, 'dismiss');
+
+    state.notify('success', 'Rule saved');
+    state.notify('error', 'Request failed');
+    state.notify('warning', 'Cooldown active');
+    state.notify('info', 'Marked as read');
+    state.dismissToast('id-1');
+
+    expect(successSpy).toHaveBeenCalledWith('Rule saved');
+    expect(errorSpy).toHaveBeenCalledWith('Request failed');
+    expect(warningSpy).toHaveBeenCalledWith('Cooldown active');
+    expect(infoSpy).toHaveBeenCalledWith('Marked as read');
+    expect(dismissSpy).toHaveBeenCalledWith('id-1');
   });
 });

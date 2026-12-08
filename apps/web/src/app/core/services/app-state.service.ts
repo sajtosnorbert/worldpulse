@@ -12,6 +12,7 @@ import type {
   UserChannel,
   WorldEvent,
 } from '@world-alert/shared';
+import { ZardSonnerService } from '@/shared/components/sonner';
 import { AlertApiService } from './alert-api.service';
 import { AuthService } from './auth.service';
 
@@ -19,7 +20,7 @@ export type WorkspaceRole = 'user' | 'admin';
 export type UserTab = 'rules' | 'channels' | 'inbox' | 'events';
 export type NavSection = UserTab | 'admin';
 export type ThemeMode = 'dark' | 'light';
-export type ToastKind = 'success' | 'error' | 'info';
+export type ToastKind = 'success' | 'error' | 'info' | 'warning';
 
 const VALID_SECTIONS: ReadonlySet<NavSection> = new Set<NavSection>([
   'rules',
@@ -34,18 +35,12 @@ export function parseSectionFromUrl(url: string): NavSection {
   return VALID_SECTIONS.has(segment) ? segment : 'rules';
 }
 
-export interface ToastMessage {
-  id: number;
-  kind: ToastKind;
-  text: string;
-}
-
 @Injectable({ providedIn: 'root' })
 export class AppStateService implements OnDestroy {
   private readonly api = inject(AlertApiService);
   private readonly auth = inject(AuthService);
+  private readonly sonner = inject(ZardSonnerService);
   private readonly router = inject(Router, { optional: true });
-  private toastSeq = 0;
   private eventSource: EventSource | null = null;
   private sseRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -74,8 +69,6 @@ export class AppStateService implements OnDestroy {
   readonly adminOverview = signal<AdminOverview | null>(null);
   readonly adminDeliveries = signal<DeliveryRecord[]>([]);
   readonly adminRules = signal<AlertRule[]>([]);
-
-  readonly toasts = signal<ToastMessage[]>([]);
 
   readonly activeRuleCount = computed(() => this.rules().filter((r) => r.isActive).length);
   readonly unreadInboxCount = computed(() => this.deliveries().filter((d) => !d.readAt).length);
@@ -276,16 +269,22 @@ export class AppStateService implements OnDestroy {
     }
   }
 
-  notify(kind: ToastKind, text: string): void {
-    const id = ++this.toastSeq;
-    this.toasts.update((list) => [...list, { id, kind, text }]);
-    setTimeout(() => {
-      this.dismissToast(id);
-    }, 4500);
+  notify(kind: ToastKind, text: string): string | number {
+    switch (kind) {
+      case 'success':
+        return this.sonner.success(text);
+      case 'error':
+        return this.sonner.error(text);
+      case 'warning':
+        return this.sonner.warning(text);
+      case 'info':
+      default:
+        return this.sonner.info(text);
+    }
   }
 
-  dismissToast(id: number): void {
-    this.toasts.update((list) => list.filter((t) => t.id !== id));
+  dismissToast(id?: string | number): void {
+    this.sonner.dismiss(id);
   }
 
   private readInitialSection(): NavSection {

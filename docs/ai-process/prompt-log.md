@@ -385,6 +385,20 @@ This document records **all prompts** sent to the AI assistant during the assign
   - Updated `@case ('slack_blocks')` and `@default` (Webhook JSON) in `apps/web/src/app/shared/ui/notification-preview.component.ts` to use semantic surface/text tokens (`bg-card dark:bg-background/60`, `bg-surface-subtle`, `border-border`, `text-foreground`, `text-muted-foreground`), reusable `<app-badge tone="neutral">` pills, and `<a z-button zType="outline" zSize="xs">` action links.
   - Verified with `npm run typecheck`, `npm run build:web`, and `npm run test:web` (`21/21` passing).
 
+---
+
+## Prompt #030 — Replacing Custom Toasts with Zard UI Sonner
+- **Timestamp:** 2026-12-08 13:38 (+01:00)
+- **Phase:** Post-M5 Component Library Standardization
+- **Prompt (verbatim):**
+  > use zard sonner for all appearing notifications
+- **Intent:** Replace the hand-rolled toast notification stack with Zard UI's `<z-sonner>` (`ngx-sonner`) component and `ZardSonnerService` for all toast notifications across the application.
+- **AI Output Summary:**
+  - Installed `sonner` via `zard-cli` (`ngx-sonner@3.1.0` + `shared/components/sonner/`) and resolved two Angular 19 / Lucide v1 compatibility issues caught during pre-wiring audit (`CV-034`): `Directionality.valueSignal()` → `toSignal(directionality.change, ...)` and `lucideLoader2` → `lucideLoaderCircle`.
+  - Mounted `<z-sonner [theme]="state.theme()" position="top-right" [richColors]="true" [closeButton]="true" [duration]="4500" />` at the root of `AppComponent` (above modals via native top-layer popover) and removed the custom toast stack.
+  - Updated `AppStateService.notify()` / `dismissToast()` to dispatch through `ZardSonnerService` (supporting `success`, `error`, `warning`, `info`), added a Karma unit test (`22/22` passing), and verified clean `npm run typecheck` + `npm run build:web`.
+
+
 
 
 

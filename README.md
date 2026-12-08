@@ -19,7 +19,7 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
    - [ADR-003: Pluggable Channel Registry, Schema-Driven UI & Delivery Guarantees](docs/decisions/ADR-003-channel-extensibility-and-delivery-guarantees.md)
    - [ADR-004: Auth Boundary & Admin Operations Scope](docs/decisions/ADR-004-auth-boundary-and-admin-scope.md)
    - [ADR-005: Multi-User Demo Auth, Live Keyless Feeds & SSE Streaming](docs/decisions/ADR-005-multi-user-demo-auth-and-live-feeds.md)
-5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **33 concrete verification entries (CV-001 to CV-033)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS/BBC/CoinGecko preflights, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y/CLS, runtime console & workspace TypeScript audits, badge alignment, full Zard UI standardization (including zero-layout-shift `<z-skeleton>` placeholders, `[zTooltip]`, dark-mode-aligned controls, transition-stability fixes, lazy-loaded URL routing, pointer cursors, and multi-user RBAC), a human-directed UX/visual overhaul, and a full-stack deduplication review.
+5. **[AI Critique, Verification & Course-Correction Log (`docs/ai-process/critique-and-validation.md`)](docs/ai-process/critique-and-validation.md)** — **34 concrete verification entries (CV-001 to CV-034)** documenting real bugs, deprecated packages, SSRF bypasses, live USGS/BBC/CoinGecko preflights, NestJS DI & dev-runner crashes, shared-contract extraction, Chrome DevTools a11y/CLS, runtime console & workspace TypeScript audits, badge alignment, full Zard UI standardization (including zero-layout-shift `<z-skeleton>` placeholders, `[zTooltip]`, `<z-sonner>` toast notifications, dark-mode-aligned controls, transition-stability fixes, lazy-loaded URL routing, pointer cursors, and multi-user RBAC), a human-directed UX/visual overhaul, and a full-stack deduplication review.
 6. **[Complete Prompt History (`docs/ai-process/prompt-log.md`)](docs/ai-process/prompt-log.md)** — Verbatim log of prompts with intent, outputs, and steering notes.
 7. **[Scratch & Empirical Preflight Evidence (`docs/ai-process/scratch/`)](docs/ai-process/scratch/)** — Runtime `node:sqlite` + live USGS GeoJSON inspection script and captured real API sample.
 
@@ -40,7 +40,7 @@ Per the assignment brief, **how this solution was scoped, directed, challenged, 
 - **Multi-User Demo Authentication, Per-User Theme & Actionable Admin Console:**
   - Lightweight `/login` screen with pre-filled credentials and 1-click persona switching (**Alex Rivera**, **Maya Chen**, **Ops Admin**), strict per-user rule/channel/inbox isolation, SQLite-persisted per-user **Light/Dark theme** (`PATCH /api/auth/preferences`), role-guarded `/admin` route, cross-user **All Subscribers' Rules** oversight, global per-channel **Kill Switches**, and a searchable Delivery Audit Log with **1-click Retry**, **Retry All Failed**, and **CSV Export**.
 - **Design System Polish & Zero-CLS UX:**
-  - Lazy-loaded Angular Router pages (`/login`, `/rules`, `/channels`, `/inbox`, `/events`, `/admin`), standardized on **14 Zard UI primitives** (`alert`, `badge`, `button`, `checkbox`, `dialog`, `empty`, `input`, `input-group`, `select`, `skeleton`, `switch`, `table`, `textarea`, `tooltip`), geometry-matched `<z-skeleton>` loading placeholders (`CLS = 0.0000`), contextual `[zTooltip]` hints across all views, and crisp Dark/Light interactive hover feedback.
+  - Lazy-loaded Angular Router pages (`/login`, `/rules`, `/channels`, `/inbox`, `/events`, `/admin`), standardized on **15 Zard UI primitives** (`alert`, `badge`, `button`, `checkbox`, `dialog`, `empty`, `input`, `input-group`, `select`, `skeleton`, `sonner`, `switch`, `table`, `textarea`, `tooltip`), geometry-matched `<z-skeleton>` loading placeholders (`CLS = 0.0000`), contextual `[zTooltip]` hints, theme-synced `<z-sonner>` toast notifications, and crisp Dark/Light interactive hover feedback.
 
 ---
 
@@ -106,7 +106,7 @@ npm run typecheck
 npm run test:api
 npm run build:api
 
-# Frontend: Karma/Jasmine component, guard, routing, theme & skeleton tests (21 tests) + production build
+# Frontend: Karma/Jasmine component, guard, routing, theme, sonner & skeleton tests (22 tests) + production build
 npm run test:web
 npm run build:web
 ```

@@ -273,4 +273,12 @@ This log documents **how AI-generated plans, assumptions, architecture proposals
   5. **Stale `node_modules/@world-alert/shared` `.d.ts` cache in IDE Angular Language Service:** Because `@world-alert/shared` resolved through `node_modules` (which IDE language servers do not file-watch), editing `packages/shared` (e.g. adding `AdminOverview.autoPoll`) left stale type errors in `apps/web` until manual restart.
 - **Fix & Verification:** Added `packages/shared/tsconfig.json`, configured `"typeRoots": ["./node_modules/@types"]` in `apps/api/tsconfig.json` and `apps/web/tsconfig.json`, mapped `"@world-alert/shared": ["../../packages/shared/src/index.ts"]` in `apps/web/tsconfig.json` so Angular LS/TS Server always resolves live shared TypeScript source, removed the circular `world-alert-platform` dependency & junctions, cleaned up the 2 `TS6133` items in `select.component.ts`, and added a root `npm run typecheck` script. Re-verified **0 errors** across all 154 files in `tsserver`, Compiler API, Angular `performCompilation` (`extendedDiagnostics` as errors), `--noUnusedLocals --noUnusedParameters`, Jest (`23/23`), Karma (`21/21`), and production builds.
 
+### CV-034 — Auditing Generated Zard `sonner` Source Before Wiring (CDK 19 & Lucide v1 Compatibility)
+- **Phase:** Post-M5 Component Library Standardization
+- **Findings from Inspecting Generated `shared/components/sonner/`:**
+  1. `sonner.component.ts` called `this.directionality?.valueSignal()` (an `@angular/cdk` 20+ API) — absent in `@angular/cdk@19.2.19`. Replaced with a reactive `toSignal(this.directionality.change, { initialValue: this.directionality.value })` signal.
+  2. `sonner.component.ts` imported `lucideLoader2`, which was renamed to `lucideLoaderCircle` in `@ng-icons/lucide@31.4.0`.
+- **Action Taken:** Fixed both compatibility issues, mounted `<z-sonner [theme]="state.theme()" position="top-right" [richColors]="true" [closeButton]="true" [duration]="4500" />` at the root of `AppComponent` (replacing the custom toast overlay and staying above CDK modals via `topLayer`), delegated `AppStateService.notify()` and `dismissToast()` to `ZardSonnerService`, and added a Karma regression test (`22/22` passing).
+
+
 

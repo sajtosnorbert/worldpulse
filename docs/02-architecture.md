@@ -291,7 +291,7 @@ Built with **Angular 19 Standalone Components + Signals + Lazy-Loaded Router + T
   - `AppStateService` — Reactive Signal state for user/admin data, `EventSource` SSE auto-refresh with live connection indicator, persisted per-user Dark/Light theme, and toast notifications.
 - **Lazy-Loaded URL Routing (`src/app/app.routes.ts`):** Direct routes for `/login`, `/rules`, `/channels`, `/inbox`, `/events`, and `/admin` (root & wildcard redirect to `/rules`) with zero-flash reload sync.
 - **Shared Zard UI Layer (`src/app/shared/components/`):**
-  - 14 installed local Zard UI primitives: `alert`, `badge`, `button`, `checkbox`, `dialog`, `empty`, `input`, `input-group`, `select`, `skeleton`, `switch`, `table`, `textarea`, and `tooltip` (`[zTooltip]`).
+  - 15 installed local Zard UI primitives: `alert`, `badge`, `button`, `checkbox`, `dialog`, `empty`, `input`, `input-group`, `select`, `skeleton`, `sonner` (`<z-sonner>` + `ZardSonnerService`), `switch`, `table`, `textarea`, and `tooltip` (`[zTooltip]`).
   - Domain shared components: `SchemaChannelFormComponent` (dynamic form renderer driven by `ChannelConfigField[]`), `NotificationPreviewComponent` (dark/light theme-aligned Email Message, Slack Block Kit, and Webhook JSON cards), `ViewSkeletonComponent` (geometry-matched `<z-skeleton>` loading placeholders achieving `CLS = 0.0000`), `ConfirmDeleteComponent`, and `AppBadgeComponent`.
 - **Feature Views (`src/app/features/`):**
   - `auth/login-view/` — Pre-filled Demo Sign-In form + 1-click persona cards (`Alex Rivera`, `Maya Chen`, `Ops Admin`).
